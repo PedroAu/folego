@@ -1,0 +1,40 @@
+{
+  "subtaskId": "SAAS-01-api",
+  "critiquedAt": "2026-10-20T12:00:00.000Z",
+  "step5_5": {
+    "predictedBugs": [
+      "Legacy writer passing preflight before migration fence could mutate during copy; all legacy CAS writes now have SQL guard inside the same batch.",
+      "Two requests with same base could leave orphan history/receipt; conditional current and receipt/history batch retains one accepted effect.",
+      "Retry after retention could recreate old financial effect; immutable receipts stay after 50-version pruning and return MUTATION_RESULT_PRUNED.",
+      "Telemetry failure after accepted commit could trigger accidental retry; sink errors are swallowed after allowlist projection.",
+      "Shadow flag without replicator could promise false consistency; explicit SHADOW_UNAVAILABLE prevents all effects.",
+      "Invalid first save/restore could publish an empty ledger before ownership/payload checks; shared finance validators now run before bootstrap, including domain validation, restore revisions and UUIDs."
+    ],
+    "edgeCases": [
+      "Missing Content-Length stream exceeds UTF8 1MiB: bounded reader cancels with413.",
+      "Provider null versus thrown private error:401 versus sanitized503.",
+      "No verified identity/IP still consumes durable anonymous auth bucket; independent limiter instances share D1 counters.",
+      "Truly empty new account without ledger uses foundation atomic ensureEmptyAuthority; existing source returns409 without copying."
+    ],
+    "errorHandling": true,
+    "securityCheck": true,
+    "passed": true
+  },
+  "step6_5": {
+    "followsPatterns": true,
+    "noHardcoded": true,
+    "testsAdded": true,
+    "docsUpdated": true,
+    "noConsoleLogs": true,
+    "passed": true,
+    "notes": [
+      "8 focused API and9 preserved legacy tests pass17/17; combined independent workerd/D1 suite passed38/38 at initial run, later full suite96/96 zero skips.",
+      "Full npm run lint and npm run typecheck pass after final fixes.",
+      "Legacy409 returns current revision only from authenticated resolved account; raw legacy receipt serialization stays distinct from canonical account receipts.",
+      "Shadow replication and a concrete telemetry sink remain unavailable/pending by root decision. Story DoD remains open and root owns integrated/browser/build verification."
+    ]
+  },
+  "overallVerdict": "PASSED_SCOPED_INCREMENT",
+  "skipped": false,
+  "skipWarning": null
+}

@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1791838974203,
+      "tag": "0000_brainy_falcon",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1792498846982,
+      "tag": "0001_keen_bug",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1792500274246,
+      "tag": "0002_last_gauntlet",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+--- a/lib/compile.js
++++ b/lib/compile.js
+@@ -2,8 +2,10 @@
+ 
+ const fill = require('fill-range');
+ const utils = require('./utils');
++const complexity = require('./complexity');
+ 
+ const compile = (ast, options = {}) => {
++  complexity.validate(ast);
+   const walk = (node, parent = {}) => {
+     const invalidBlock = utils.isInvalidBrace(parent);
+     const invalidNode = node.invalid === true && options.escapeInvalid === true;
+--- a/lib/complexity.js
++++ b/lib/complexity.js
+@@ -0,0 +1,161 @@
++'use strict';
++
++// Local revision folego-braces-depth-v2; see adjacent attribution and manifest.
++// Fixed mandatory limits: options cannot disable or increase these budgets.
++const MAX_CONTAINERS = 64;
++const MAX_AST_DEPTH = 65;
++const MAX_VISITS = 32768;
++const MAX_PARENT_STEPS = 65;
++
++const fail = () => {
++  const error = new RangeError('Brace structure exceeds the supported complexity limit');
++  error.code = 'BRACES_COMPLEXITY_LIMIT';
++  throw error;
++};
++const isNode = node => node !== null && typeof node === 'object' && !Array.isArray(node);
++const isSafeScalar = value => value === null || (typeof value !== 'object' && typeof value !== 'function');
++
++const ownData = (node, key) => {
++  const descriptor = Object.getOwnPropertyDescriptor(node, key);
++  if (descriptor === undefined) {
++    if (key in node) fail();
++    return undefined;
++  }
++  if (!Object.hasOwn(descriptor, 'value')) fail();
++  return descriptor.value;
++};
++
++// AST values and numeric metadata are consumed by concatenation, truthiness and
++// fill-range. Objects/functions would allow user-controlled coercion and arrays
++// can hide unbounded or cyclic structures, so only primitive values are valid.
++const validateScalar = value => {
++  if (!isSafeScalar(value)) fail();
++};
++
++// Expand accepts pre-existing ancestor queues on direct AST input. Preserve the
++// upstream semantics for finite arrays of primitive leaves, while bounding both
++// depth and work and rejecting cycles before expand writes node.queue.
++const validateQueue = queue => {
++  if (!Array.isArray(queue)) fail();
++  const active = new Set();
++  const stack = [{ value: queue, depth: 0, entered: false, index: 0 }];
++  let visits = 0;
++
++  while (stack.length) {
++    const frame = stack[stack.length - 1];
++    if (!frame.entered) {
++      if (frame.depth > MAX_AST_DEPTH || active.has(frame.value)) fail();
++      active.add(frame.value);
++      frame.entered = true;
++    }
++
++    if (frame.index < frame.value.length) {
++      const key = String(frame.index++);
++      const descriptor = Object.getOwnPropertyDescriptor(frame.value, key);
++      if (++visits > MAX_VISITS) fail();
++      if (descriptor === undefined) {
++        if (key in frame.value) fail();
++        continue;
++      }
++      if (!Object.hasOwn(descriptor, 'value')) fail();
++      const value = descriptor.value;
++      if (Array.isArray(value)) {
++        stack.push({ value, depth: frame.depth + 1, entered: false, index: 0 });
++      } else {
++        validateScalar(value);
++      }
++    } else {
++      active.delete(frame.value);
++      stack.pop();
++    }
++  }
++};
++
++const validateOwnData = node => {
++  for (const key of ['value', 'ranges', 'commas']) {
++    const value = ownData(node, key);
++    if (value !== undefined || Object.hasOwn(node, key)) validateScalar(value);
++  }
++
++  const queue = ownData(node, 'queue');
++  if (queue !== undefined || Object.hasOwn(node, 'queue')) validateQueue(queue);
++};
++
++const readParentFields = node => {
++  const type = ownData(node, 'type');
++  if (type !== undefined) validateScalar(type);
++  return { type, parent: ownData(node, 'parent') };
++};
++
++// Preflight every ancestor, including external queues, before expand mutates
++// any node. Legitimate parent/prev backreferences are not child cycles.
++const validateParentChain = node => {
++  const seen = new Set();
++  let steps = 0;
++  if (!isNode(node)) fail();
++  while (true) {
++    validateOwnData(node);
++    const fields = readParentFields(node);
++    if (fields.type === 'brace' || fields.type === 'root' || !fields.parent) break;
++    if (seen.has(node) || ++steps > MAX_PARENT_STEPS) fail();
++    seen.add(node);
++    node = fields.parent;
++    if (!isNode(node)) fail();
++  }
++  return node;
++};
++
++// Runtime resolution intentionally does not validate queue contents. The full
++// parent chain was validated in preflight, so generated queues cannot introduce
++// a new post-mutation rejection in this helper.
++const parent = node => {
++  const seen = new Set();
++  let steps = 0;
++  if (!isNode(node)) fail();
++  while (true) {
++    const fields = readParentFields(node);
++    if (fields.type === 'brace' || fields.type === 'root' || !fields.parent) break;
++    if (seen.has(node) || ++steps > MAX_PARENT_STEPS) fail();
++    seen.add(node);
++    node = fields.parent;
++    if (!isNode(node)) fail();
++  }
++  return node;
++};
++
++// Iterative depth-first traversal with an active-path set (shared subtrees are
++// allowed, but each occurrence consumes a visit). Never enqueue a wide subtree.
++const validate = (ast, checkParents = false) => {
++  const active = new Set();
++  const stack = [{ node: ast, depth: 0, entered: false, index: 0 }];
++  let visits = 0;
++  while (stack.length) {
++    const frame = stack[stack.length - 1];
++    if (!frame.entered) {
++      if (!isNode(frame.node) || frame.depth > MAX_AST_DEPTH || ++visits > MAX_VISITS || active.has(frame.node)) fail();
++      validateOwnData(frame.node);
++      const nodes = ownData(frame.node, 'nodes');
++      if (nodes !== undefined && !Array.isArray(nodes)) fail();
++      if (checkParents) validateParentChain(frame.node);
++      frame.nodes = nodes;
++      frame.entered = true;
++      active.add(frame.node);
++    }
++    if (frame.nodes && frame.index < frame.nodes.length) {
++      const key = String(frame.index++);
++      const descriptor = Object.getOwnPropertyDescriptor(frame.nodes, key);
++      if (descriptor === undefined) {
++        if (key in frame.nodes) fail();
++        stack.push({ node: undefined, depth: frame.depth + 1, entered: false, index: 0 });
++      } else {
++        if (!Object.hasOwn(descriptor, 'value')) fail();
++        stack.push({ node: descriptor.value, depth: frame.depth + 1, entered: false, index: 0 });
++      }
++    } else {
++      active.delete(frame.node);
++      stack.pop();
++    }
++  }
++};
++
++module.exports = { MAX_CONTAINERS, fail, parent, validate };
+--- a/lib/expand.js
++++ b/lib/expand.js
+@@ -3,6 +3,7 @@
+ const fill = require('fill-range');
+ const stringify = require('./stringify');
+ const utils = require('./utils');
++const complexity = require('./complexity');
+ 
+ const append = (queue = '', stash = '', enclose = false) => {
+   const result = [];
+@@ -31,18 +32,14 @@
+ };
+ 
+ const expand = (ast, options = {}) => {
++  complexity.validate(ast, true);
+   const rangeLimit = options.rangeLimit === undefined ? 1000 : options.rangeLimit;
+ 
+   const walk = (node, parent = {}) => {
+     node.queue = [];
+ 
+-    let p = parent;
+-    let q = parent.queue;
+-
+-    while (p.type !== 'brace' && p.type !== 'root' && p.parent) {
+-      p = p.parent;
+-      q = p.queue;
+-    }
++    const p = complexity.parent(parent);
++    let q = p.queue;
+ 
+     if (node.invalid || node.dollar) {
+       q.push(append(q.pop(), stringify(node, options)));
+@@ -73,12 +70,8 @@
+ 
+     const enclose = utils.encloseBrace(node);
+     let queue = node.queue;
+-    let block = node;
+-
+-    while (block.type !== 'brace' && block.type !== 'root' && block.parent) {
+-      block = block.parent;
+-      queue = block.queue;
+-    }
++    const block = complexity.parent(node);
++    queue = block.queue;
+ 
+     for (let i = 0; i < node.nodes.length; i++) {
+       const child = node.nodes[i];
+--- a/lib/parse.js
++++ b/lib/parse.js
+@@ -1,6 +1,7 @@
+ 'use strict';
+ 
+ const stringify = require('./stringify');
++const complexity = require('./complexity');
+ 
+ /**
+  * Constants
+@@ -143,6 +144,7 @@
+      */
+ 
+     if (value === CHAR_LEFT_PARENTHESES) {
++      if (stack.length > complexity.MAX_CONTAINERS) complexity.fail();
+       block = push({ type: 'paren', nodes: [] });
+       stack.push(block);
+       push({ type: 'text', value });
+@@ -195,6 +197,7 @@
+      */
+ 
+     if (value === CHAR_LEFT_CURLY_BRACE) {
++      if (stack.length > complexity.MAX_CONTAINERS) complexity.fail();
+       depth++;
+ 
+       const dollar = prev.value && prev.value.slice(-1) === '$' || block.dollar === true;
+--- a/lib/stringify.js
++++ b/lib/stringify.js
+@@ -1,8 +1,10 @@
+ 'use strict';
+ 
+ const utils = require('./utils');
++const complexity = require('./complexity');
+ 
+ module.exports = (ast, options = {}) => {
++  complexity.validate(ast);
+   const stringify = (node, parent = {}) => {
+     const invalidBlock = options.escapeInvalid && utils.isInvalidBrace(parent);
+     const invalidNode = node.invalid === true && options.escapeInvalid === true;

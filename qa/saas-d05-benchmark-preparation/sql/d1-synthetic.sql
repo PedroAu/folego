@@ -1,0 +1,20 @@
+-- SOURCE_PREPARED_NOT_EXECUTED. Synthetic isolated D1 candidate only.
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE cloud_current (user_id TEXT PRIMARY KEY NOT NULL, revision INTEGER NOT NULL CHECK(revision > 0), snapshot TEXT NOT NULL, updated_at TEXT NOT NULL, mutation_id TEXT NOT NULL, request_hash TEXT NOT NULL);
+CREATE TABLE cloud_history (user_id TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision > 0), snapshot TEXT NOT NULL, updated_at TEXT NOT NULL, reason TEXT NOT NULL CHECK(reason IN ('save','migration','import','restore')), PRIMARY KEY(user_id, revision));
+CREATE TABLE cloud_mutations (user_id TEXT NOT NULL, mutation_id TEXT NOT NULL, request_hash TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision > 0), updated_at TEXT NOT NULL, PRIMARY KEY(user_id, mutation_id));
+
+CREATE TABLE accounts (id TEXT PRIMARY KEY NOT NULL, status TEXT NOT NULL CHECK(status IN ('active','suspended','deletion_pending')), locale TEXT NOT NULL, currency TEXT NOT NULL, timezone TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE auth_identities (id TEXT PRIMARY KEY NOT NULL, account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT, provider TEXT NOT NULL, subject TEXT NOT NULL, email_verified INTEGER NOT NULL CHECK(email_verified IN (0,1)), created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(provider, subject));
+CREATE INDEX auth_identities_account ON auth_identities(account_id);
+
+CREATE TABLE account_current (account_id TEXT PRIMARY KEY NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT, revision INTEGER NOT NULL CHECK(revision > 0), snapshot TEXT NOT NULL, updated_at TEXT NOT NULL, mutation_id TEXT NOT NULL, request_hash TEXT NOT NULL);
+CREATE TABLE account_history (account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT, revision INTEGER NOT NULL CHECK(revision > 0), snapshot TEXT NOT NULL, updated_at TEXT NOT NULL, reason TEXT NOT NULL CHECK(reason IN ('save','migration','import','restore')), PRIMARY KEY(account_id, revision));
+CREATE TABLE account_mutations (account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT, mutation_id TEXT NOT NULL, request_hash TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision > 0), updated_at TEXT NOT NULL, hash_version TEXT NOT NULL DEFAULT 'account-v1' CHECK(hash_version IN ('legacy-user-v1','account-v1')), PRIMARY KEY(account_id, mutation_id));
+
+CREATE TABLE migration_ledger (migration_name TEXT NOT NULL, legacy_key TEXT NOT NULL, account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT, state TEXT NOT NULL CHECK(state IN ('preparing','verified','rolling_back','rolled_back')), run_id TEXT NOT NULL, manifest TEXT, source_hash TEXT, target_hash TEXT, updated_at TEXT NOT NULL, data_generation INTEGER NOT NULL DEFAULT 0 CHECK(data_generation BETWEEN 0 AND 9007199254740991), rollback_audit TEXT, shadow_state TEXT NOT NULL DEFAULT 'consistent' CHECK(shadow_state IN ('consistent','unverified')), PRIMARY KEY(migration_name, legacy_key), UNIQUE(account_id, migration_name));
+CREATE TABLE rate_limit_buckets (bucket_key TEXT PRIMARY KEY NOT NULL, hits INTEGER NOT NULL CHECK(hits > 0), expires_at INTEGER NOT NULL CHECK(expires_at > 0));
+CREATE INDEX rate_limit_buckets_expiry ON rate_limit_buckets(expires_at);
+
+CREATE TABLE account_mutation_protocols (account_id TEXT NOT NULL, mutation_id TEXT NOT NULL, legacy_key TEXT NOT NULL CHECK(json_valid(legacy_key) AND length(legacy_key) > 0), mapping_version TEXT NOT NULL CHECK(mapping_version = 'account-legacy-v1'), account_request_hash TEXT NOT NULL CHECK(length(account_request_hash)=64 AND account_request_hash NOT GLOB '*[^0-9a-f]*'), legacy_request_hash TEXT NOT NULL CHECK(length(legacy_request_hash)=64 AND legacy_request_hash NOT GLOB '*[^0-9a-f]*'), revision INTEGER NOT NULL CHECK(revision > 0), updated_at TEXT NOT NULL CHECK(julianday(updated_at) IS NOT NULL), PRIMARY KEY(account_id, mutation_id), FOREIGN KEY(account_id, mutation_id) REFERENCES account_mutations(account_id, mutation_id) ON DELETE RESTRICT);

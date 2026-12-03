@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:folego:saas06:local-result:v1",
+  "title": "SAAS-06 local synthetic result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "story", "gate", "mode", "run_id", "started_at", "ended_at", "verdict", "manifest_sha256", "counts", "telemetry", "samples", "observations", "partitions", "not_measured"],
+  "properties": {
+    "schema_version": { "const": "saas06-local-result-v1" },
+    "story": { "const": "SAAS-06" },
+    "gate": { "const": "M1" },
+    "mode": { "const": "local-synthetic-in-process" },
+    "run_id": { "type": "string", "pattern": "^saas06-[a-z0-9-]{1,64}$" },
+    "started_at": { "type": "string", "format": "date-time", "maxLength": 40 },
+    "ended_at": { "type": "string", "format": "date-time", "maxLength": 40 },
+    "verdict": { "enum": ["PASS_LOCAL_SCOPE_ONLY", "FAIL", "INCONCLUSIVE", "ABORTED"] },
+    "manifest_sha256": { "$ref": "#/$defs/hash" },
+    "counts": { "$ref": "#/$defs/counts" },
+    "telemetry": { "$ref": "#/$defs/telemetry" },
+    "samples": {
+      "type": "array",
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/sample" }
+    },
+    "observations": { "type": "array", "maxItems": 256, "items": { "$ref": "#/$defs/observation" } },
+    "partitions": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/partition" } },
+    "not_measured": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": { "enum": ["public_identity", "worker_runtime", "browser_matrix", "backup", "restore", "rto", "rpo", "alerts", "staging_capacity", "provider_cost", "billed_cpu", "absolute_peak_memory"] }
+    }
+  },
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0, "maximum": 1000000 },
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["planned", "attempted", "completed", "confirmed_success", "expected_rejection", "unexpected_failure", "incomplete", "not_started"],
+      "properties": {
+        "planned": { "$ref": "#/$defs/count" },
+        "attempted": { "$ref": "#/$defs/count" },
+        "completed": { "$ref": "#/$defs/count" },
+        "confirmed_success": { "$ref": "#/$defs/count" },
+        "expected_rejection": { "$ref": "#/$defs/count" },
+        "unexpected_failure": { "$ref": "#/$defs/count" },
+        "incomplete": { "$ref": "#/$defs/count" },
+        "not_started": { "$ref": "#/$defs/count" }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expected", "received_unique", "missing", "duplicates", "orphans", "restarts", "overflow", "redaction_pass"],
+      "properties": {
+        "expected": { "$ref": "#/$defs/count" },
+        "received_unique": { "$ref": "#/$defs/count" },
+        "missing": { "$ref": "#/$defs/count" },
+        "duplicates": { "$ref": "#/$defs/count" },
+        "orphans": { "$ref": "#/$defs/count" },
+        "restarts": { "$ref": "#/$defs/count" },
+        "overflow": { "$ref": "#/$defs/count" },
+        "redaction_pass": { "type": "boolean" }
+      }
+    },
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attempt_id", "group", "journey", "variant", "account", "outcome", "duration_ms", "correlation_present", "oracle_pass", "oracle_code"],
+      "properties": {
+        "attempt_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+        "group": { "enum": ["setup", "functional", "negative-control"] },
+        "journey": { "enum": ["identity-double", "read-current", "save", "history", "negative-control"] },
+        "variant": { "enum": ["V0", "V1"] },
+        "account": { "enum": ["A", "B"] },
+        "outcome": { "enum": ["confirmed_success", "expected_rejection", "unexpected_failure", "incomplete"] },
+        "duration_ms": { "type": ["number", "null"], "minimum": 0, "maximum": 10000 },
+        "correlation_present": { "type": "boolean" },
+        "oracle_pass": { "type": ["boolean", "null"] },
+        "oracle_code": { "enum": [null, "IDENTITY_EXPECTATION_MET", "SNAPSHOT_CONFIRMED", "READ_SAVE_HISTORY_CONFIRMED", "CROSS_ACCOUNT_REFUSED", "REPLAY_CAS_CONFIRMED", "BODY_LIMITER_REFUSED_SAFELY", "OBSERVATION_LOSS_VISIBLE_AND_REDACTED"] }
+      },
+      "allOf": [{
+        "if": { "properties": { "outcome": { "const": "incomplete" } }, "required": ["outcome"] },
+        "then": { "properties": { "duration_ms": { "type": "null" }, "oracle_pass": { "type": "null" }, "oracle_code": { "type": "null" } } },
+        "else": { "properties": { "duration_ms": { "type": "number" }, "oracle_pass": { "type": "boolean" }, "oracle_code": { "type": "string" } } }
+      }]
+    },
+    "observation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["event_id", "attempt_id", "kind", "phase", "correlation_present"],
+      "properties": {
+        "event_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,95}$" },
+        "attempt_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+        "kind": { "enum": ["attempt", "observation", "telemetry-gap"] },
+        "phase": { "enum": ["started", "confirmed_success", "expected_rejection", "unexpected_failure", "incomplete"] },
+        "correlation_present": { "type": "boolean" }
+      }
+    },
+    "partition": {
+      "type": "object", "additionalProperties": false,
+      "required": ["group", "journey", "variant", "account", "counts"],
+      "properties": {
+        "group": { "enum": ["setup", "functional", "negative-control"] },
+        "journey": { "enum": ["identity-double", "read-current", "save", "history", "negative-control"] },
+        "variant": { "enum": ["V0", "V1"] }, "account": { "enum": ["A", "B"] },
+        "counts": { "$ref": "#/$defs/counts" }
+      }
+    }
+  }
+}
+

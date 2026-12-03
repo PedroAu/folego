@@ -1,0 +1,7 @@
+# Local vendor patch: folego-braces-depth-v2
+
+Upstream: micromatch/braces, version 3.0.3, MIT, copyright retained verbatim in upstream/LICENSE and patched/LICENSE. Source copied from the installed locked distribution and compared with the previous recorded source hashes; manifest.json records all original/final SHA-256 hashes, lock integrity and source tarball integrity. No claim of a new tarball download or independent tarball integrity verification is made.
+
+Local change for GHSA-vfj7-8cjw-p6xm: mandatory 64-container parser budget before pushing brace/paren (including unbalanced structures); iterative AST validation before compile/expand/stringify with depth 65 edges and 32768 visits, active-path cycle detection and shape validation; expand parent-chain bound 65 steps with cycle detection. Revision v2 also validates AST value/ranges/commas as primitive data and validates external ancestor queues iteratively before any expansion mutation, rejecting executable/coercible leaves, excessive nesting, work and cycles with the same stable error code. Limits derive from the reviewed architecture plan, not measured product capacity. Error code BRACES_COMPLEXITY_LIMIT contains no raw input. Existing maxLength and rangeLimit semantics are retained for accepted shallow inputs.
+
+Identity remains braces@3.0.3 and the upstream advisory remains open. This patch does not claim to bound all combinatorial expansion, memory use or arbitrary proxy traps. Direct arbitrary node_modules binaries are outside the guarded-entrypoint guarantee.

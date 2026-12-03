@@ -1,0 +1,46 @@
+{
+  "subtaskId": "SAAS-01-hosted",
+  "critiquedAt": "2026-10-20T14:53:13.853746+00:00",
+  "step5_5": {
+    "predictedBugs": [
+      "Default Miniflare ingress could bypass principal stripping: first worker always 403; QA regression pending.",
+      "Duplicate valid session cookies could authenticate: boundary accepts exactly one cookie.",
+      "Reset might race a product write: active requests prevent reset and resetting blocks new ingress.",
+      "Module discovery conversion rejected modulesRules: explicit complete module manifest supplied."
+    ],
+    "edgeCases": [
+      "Occupied public port fails before runtime startup.",
+      "Wrong run ID or manifest cannot reset via private socket.",
+      "Cross-origin Host and absolute request targets rejected before app.",
+      "Missing migration sidecar table aborts readiness."
+    ],
+    "errorHandling": true,
+    "securityCheck": true,
+    "passed": true
+  },
+  "step6_5": {
+    "followsPatterns": true,
+    "noHardcoded": true,
+    "testsAdded": true,
+    "docsUpdated": true,
+    "noConsoleLogs": true,
+    "passed": true,
+    "evidence": [
+      "API smoke1/1",
+      "HOSTED browser preflight PASS",
+      "H4 cloud15+bank16=31/31 retries0",
+      "npm run lint PASS",
+      "npm run typecheck PASS after header-case type correction"
+    ],
+    "notes": [
+      "Fixture synthetic identity, fixed loopback and finite policy are explicit QA contract values.",
+      "npm test and integrated checks owned by root after final QA freeze.",
+      "No product sources, credentials or preexisting stores touched.",
+      "Two prior QA PNG evidence files overwritten by original explicit screenshot paths; prior bytes unavailable. Final path-only fix authorized by root, exact diff preserved."
+    ]
+  },
+  "overallVerdict": "PASSED",
+  "skipped": false,
+  "skipWarning": null,
+  "scope": "H0 + smoke H1 + H4; not full SAAS-01 DoD"
+}

@@ -1,0 +1,8 @@
+(version 1)
+(allow default)
+(deny network-outbound)
+(allow network-outbound (remote ip "localhost:5297"))
+(deny network-bind)
+(allow network-bind (local tcp "localhost:5297"))
+(deny network-inbound)
+(allow network-inbound (local tcp "localhost:5297"))

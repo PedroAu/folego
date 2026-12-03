@@ -1,0 +1,29 @@
+{
+  "schema_version": "saas06-m1-protocol-v1",
+  "story": "SAAS-06-D08-M0",
+  "gate": "M1",
+  "authorization": "pending",
+  "executable": false,
+  "mode": "local-synthetic-in-process",
+  "fixture_seed": "saas06-m1-fixture-v1",
+  "variants": ["V0", "V1"],
+  "accounts": ["A", "B"],
+  "cases": ["empty-state", "small-filled-state", "local-auth-double", "read-save-history", "cross-account", "replay-cas", "body-limiter", "telemetry-loss"],
+  "limits": {
+    "functionalAttempts": 16,
+    "negativeCasesMaximum": 8,
+    "adapterCallsMaximum": 32,
+    "concurrencyMaximum": 1,
+    "operationWatchdogMs": 10000,
+    "runWatchdogMs": 120000,
+    "artifactBytesMaximum": 16777216
+  },
+  "browser_matrix": {
+    "state": "not_measured",
+    "engines": ["chromium", "webkit"],
+    "widths": [320, 390, 1440],
+    "height": 900
+  },
+  "excluded": ["public-identity", "worker-runtime", "browser-execution", "backup", "restore", "alerts", "staging", "provider", "credentials", "real-data", "slo", "rto", "rpo", "capacity", "cost"]
+}
+

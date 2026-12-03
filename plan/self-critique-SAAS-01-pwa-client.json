@@ -1,0 +1,213 @@
+{
+  "subtaskId": "SAAS-01-pwa-client",
+  "critiquedAt": "2026-10-20",
+  "scope": "Task6 client only; root handles story, integrated gates and generated shell",
+  "ids": [
+    {
+      "files": [
+        "src/cloud.ts"
+      ],
+      "decision": "ADAPT",
+      "search": "Existing CloudStore, pending persistence and cloud-client tests; no second client adapter found",
+      "reason": "Keep domain/UI while adding approved capability transport, account namespace, exact pending replay, epoch and explicit recovery"
+    },
+    {
+      "files": [
+        "src/main.ts"
+      ],
+      "decision": "ADAPT",
+      "search": "Existing ownership checks, import confirmations, bank APIs and forms",
+      "reason": "Bind forms/import/bank responses to authenticated context and preserve backups before confirmed import"
+    },
+    {
+      "files": [
+        "tests/cloud-client.test.ts"
+      ],
+      "decision": "ADAPT",
+      "search": "Existing legacy client test fixture and automatic offline expectation",
+      "reason": "QA approved explicit legacy capabilities fixture and before/after explicit offline recovery assertions; financial/idempotency assertions preserved"
+    },
+    {
+      "files": [
+        "tests/saas-cloud-client.test.ts"
+      ],
+      "decision": "CREATE",
+      "search": "tests/cloud-client.test.ts and saas API/client tests",
+      "reason": "Dedicated v1, namespace, delayed epoch responses, raw legacy replay and import confirmation tests"
+    },
+    {
+      "files": [
+        "plan/self-critique-SAAS-01-pwa-client.json"
+      ],
+      "decision": "CREATE",
+      "search": "Existing self-critique api/shadow/rate JSON",
+      "reason": "Worker-only decisions and checkpoints without overlapping root story/tracker"
+    }
+  ],
+  "autoDecisions": [
+    "Use approved PWA adapter design without new dependencies/auth/integration",
+    "Full suite/build deferred to root freeze; focused client tests and package lint/typecheck only",
+    "Fresh refresh clears visible identity at start; explicit offline recovery stays unauthenticated and cannot send",
+    "History envelope has no owner field in existing server contract; capture plus authenticated revalidation binds history, rejecting owner if response includes a mismatched field"
+  ],
+  "step5_5": {
+    "predictedBugs": [
+      "Old delayed save/restore removes B pending: assert protocol/owner/epoch before memory/cache mutation",
+      "Unknown legacy result reserialized under v1 changes hash: preserve raw original body/endpoint/UUID/base",
+      "Cold offline pointer becomes auth authority: no fallback; explicit recovery leaves owner/protocol null"
+    ],
+    "edgeCases": [
+      "Account resolution must finish before v2 storage namespace access",
+      "Bootstrap 503 or unavailable never selects legacy",
+      "401/403 clears identity-derived data but retains original pending bytes",
+      "Import confirmation invalidated by owner/epoch/revision or fresh remote revision change",
+      "Storage failure blocks mutation if pending cannot be preserved",
+      "A to B while snapshot/save/restore/history/bank in flight cannot apply delayed A result"
+    ],
+    "errorHandling": true,
+    "securityCheck": true,
+    "passed": true
+  },
+  "step6_5": {
+    "followsPatterns": true,
+    "noHardcoded": true,
+    "testsAdded": true,
+    "docsUpdated": true,
+    "documentation": "Approved qa/SAAS-01-PWA-ADAPTER-DESIGN.md is implementation contract; source comments and this IDS record document wire/cache/recovery choices. Root/backend own contract/readme/story updates.",
+    "noConsoleLogs": true,
+    "passed": true
+  },
+  "overallVerdict": "PASSED_SCOPED_SELF_REVIEW_INTEGRATED_QA_PENDING",
+  "skipped": false,
+  "skipWarning": null,
+  "validation": [
+    "node --test tests/cloud-client.test.ts tests/saas-cloud-client.test.ts: 36/36 PASS, zero fail/skip/todo after final source changes.",
+    "npm run lint: PASS after final source and tests.",
+    "npm run typecheck: PASS after final source and tests.",
+    "Initial new lost-ack test failed because its fixture returned a revision1 PUT without updating remote GET. Fixture now models server commit before lost response; financial assertion unchanged.",
+    "Typecheck initially found TS narrowing after assertion current=null then mutating openLocalCopy. Mechanical structural cast preserves original revision3 assertion.",
+    "QA authorized capabilities legacy fixture and explicit cold recovery before/after expectations; all existing financial/idempotency checks preserved."
+  ],
+  "scopedDoD": {
+    "requirements": "Approved Task6 PWA adapter implemented within owned sources; no new auth/dependency/integration.",
+    "standards": "Existing TS/native fetch/domain validation retained; authenticated transport, epoch, immutable pending bytes, bounded response and explicit offline recovery.",
+    "testing": "Focused36 PASS, package lint/typecheck PASS. Root owns integrated npm test/build/CodeRabbit and hosted browser gate. Independent QA reported30/30 PASS plus browser scenarios in progress.",
+    "manualVerification": "No provider call, deployment, physical device or production verification by this worker. Browser fixture review is QA-owned.",
+    "storyAdministration": "Root owns story checklist/file list/status and tracker; no story edits by worker.",
+    "build": "Deferred explicitly to root common freeze. public/sw.js untouched: excludes API/auth already; generated precache incorporates new source asset hashes at root build.",
+    "documentation": "Design reused; root/backend own API contract and README.",
+    "limitations": "History server envelope does not contain owner; pre/post authenticated revalidation and capture guard history. Offline copy is explicit and never an authenticated owner. Unknown legacy replay is explicit and preserves raw body; server still decides authority. Local backup is recoverable localStorage plus download initiation, not proof of external physical disk durability. Recovery patch: one immutable local slot per kind/destination, historical slots preserved, exact file bytes required for explicit cleanup; quota failure blocks import/archive and every pending-dependent mutation."
+  },
+  "recoveryPatch": {
+    "review": "qa/saas-01-pwa-checkpoint/coderabbit-review.txt; major unbounded recovery copies",
+    "ids": [
+      {
+        "files": [
+          "src/cloud.ts",
+          "src/main.ts"
+        ],
+        "decision": "ADAPT",
+        "search": "Existing confirmCloudImport, cloud-load, loadCloud and recovery export controls",
+        "reason": "Replace UUID/timestamp accumulation with one immutable slot per kind/destination, persist only on explicit confirmation, add exact file verification and explicit removal of historical recovery entries without touching cache/pending"
+      },
+      {
+        "files": [
+          "tests/saas-cloud-client.test.ts"
+        ],
+        "decision": "ADAPT",
+        "search": "Existing raw archive assertion and MemoryStorage fixture; QA approved UUID-to-fixed-slot contract while preserving byte comparison",
+        "reason": "Add synthetic quota failure and repeated prepare/confirm/load regression coverage; no real browser quota claim"
+      }
+    ],
+    "step5_5": {
+      "predictedBugs": [
+        "Opening/canceling dialog uses storage quota: prepareImport builds immutable memory ticket only",
+        "Overwriting a fixed slot loses old backup: different bytes block and require explicit file-verified cleanup",
+        "Download click wrongly proves saved file: UI requires reselect/read file and exact byte match before cleanup"
+      ],
+      "edgeCases": [
+        "Backup fits but pending does not: block PUT and retain recovery",
+        "Archive cannot fit: preserve damaged pending original bytes and cache",
+        "Old UUID/timestamp recoveries remain exportable until explicit confirmed deletion",
+        "Owner/epoch/revision changes invalidate import ticket before preserving slot or sending",
+        "Concurrent recovery replacement invalidates file proof and prevents deletion"
+      ],
+      "errorHandling": true,
+      "securityCheck": true,
+      "passed": true
+    },
+    "step6_5": {
+      "followsPatterns": true,
+      "noHardcoded": true,
+      "testsAdded": true,
+      "docsUpdated": true,
+      "documentation": "Root and QA received exact slot, import ticket, quota failure and file-verified cleanup contract. Existing PWA design remains authorization baseline; this bounded fix is recorded here.",
+      "noConsoleLogs": true,
+      "passed": true
+    },
+    "validation": [
+      "node --test tests/cloud-client.test.ts tests/saas-cloud-client.test.ts:46/46 PASS,zero fail/skip/todo after all recovery logic.",
+      "npm run lint:PASS after recovery logic; final narrow wrapping markup reviewed for long storage keys.",
+      "npm run typecheck:PASS after recovery logic.",
+      "One initial typecheck found intercept test inferred void; added explicit undefined return, preserving all assertions.",
+      "QA explicitly approved replacing archive UUID prefix assertion with exact fixed slot key while preserving byte equality and active pending invariants."
+    ],
+    "limits": "Synthetic byte-accounted storage only; no claim about actual Safari/iOS/browser quota. Financial payload limit unchanged. Historical checkpoint250/18 evidence untouched; root owns integrated gates/build/review.",
+    "overallVerdict": "PASSED_SCOPED_SELF_REVIEW_QA_REVALIDATION_PENDING"
+  },
+  "importPreflightPatch": {
+    "review": "qa/saas-01-review-fixes-checkpoint/coderabbit-review.txt; minor reserve-before-remote-preflight",
+    "ids": [
+      {
+        "files": [
+          "src/cloud.ts"
+        ],
+        "decision": "ADAPT",
+        "search": "Existing write confirmation revision check, send final revalidation, confirmImport slot reservation",
+        "reason": "Reuse write logic through private writeChecked and synchronous beforePending hook. Move every import remote preflight before recovery reservation without cleanup inference or public API changes."
+      },
+      {
+        "files": [
+          "tests/saas-cloud-client.test.ts"
+        ],
+        "decision": "ADAPT",
+        "search": "Existing recovery successful import, lost acknowledgment and quota regressions",
+        "reason": "Add remote revision/network/auth/final-auth failures preserving empty/new/prior slots and post-ACK callback failure with pending cleared."
+      }
+    ],
+    "step5_5": {
+      "predictedBugs": [
+        "Reserving slot before remote conflict unnecessarily occupies it: reserve only after full preflight",
+        "Catch cleanup when pending is absent may delete backup after committed PUT: no automatic backup cleanup anywhere",
+        "Moving auth checks could weaken races: retain final authenticated revalidation and epoch/revision checks immediately before synchronous reservation/pending"
+      ],
+      "edgeCases": [
+        "Snapshot preflight network/auth/conflict has no new slot or pending or PUT",
+        "Final authentication preflight failure has no new slot",
+        "Prior destination or historical recovery raw bytes never changed by rejected preflight",
+        "Post-ACK callback failure with pending already removed retains backup",
+        "Ordinary writes retain original persist-before-revalidate order"
+      ],
+      "errorHandling": true,
+      "securityCheck": true,
+      "passed": true
+    },
+    "step6_5": {
+      "followsPatterns": true,
+      "noHardcoded": true,
+      "testsAdded": true,
+      "docsUpdated": true,
+      "documentation": "Root and independent QA received private hook placement and no-cleanup invariants; public API, UI and existing adapter design remain unchanged.",
+      "noConsoleLogs": true,
+      "passed": true
+    },
+    "validation": [
+      "node --test tests/cloud-client.test.ts tests/saas-cloud-client.test.ts:52/52 PASS zero fail/skip/todo after final patch.",
+      "npm run lint:PASS after final patch.",
+      "npm run typecheck:PASS after final patch.",
+      "Initial focused eslint identified prefer-const in new callback regression; mechanical const adjustment retained identical assertions."
+    ],
+    "limits": "No cleanup based on pending===null. No public API/UI/backend/migration changes; root owns integrated gates/build/CodeRabbit.",
+    "overallVerdict": "PASSED_SCOPED_SELF_REVIEW_INDEPENDENT_QA_PENDING"
+  }
+}

@@ -1,0 +1,76 @@
+node_modules/
+dist/
+.env
+.env.bank
+.env.bank.*
+!.env.bank.example
+.data/
+*.local.json
+qa/test-results/
+
+# Checkout sanitizado de publicação, com Git independente
+published-site/
+
+.sites-runtime/
+.wrangler/
+.vinext/
+.next/
+.browser-dist/
+public/assets/
+app/shell.ts
+
+# Private environments and local execution artifacts
+.env.*
+!.env.example
+!.env.bank.example
+.dev.vars*
+.tmp/
+__pycache__/
+*.pyc
+qa/**/cache/
+qa/**/work/
+qa/**/artifacts/
+qa/**/legacy-artifacts/
+qa/**/app-releases/
+qa/**/trace.zip
+qa/**/*.png
+qa/**/*.jpg
+qa/**/*.gz
+
+# Environment & Secrets (AIOX)
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# Dependencies (AIOX)
+node_modules
+
+# Build & Logs (AIOX)
+build/
+*.log
+logs/
+
+# IDE & OS (AIOX)
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# AIOX Local (AIOX)
+.aiox-core/local/
+.claude/settings.local.json
+.aiox/install-log.txt
+
+# Source inputs required by Vite and Sites
+!/build/
+/build/*
+!/build/connector-preview-plugin.mjs
+!/build/connector-preview-worker.mjs
+!/build/sites-vite-plugin.LICENSE
+!/build/sites-vite-plugin.ts
+!/build/sites-worker.ts
+
+# Local quality artifacts
+.sanitized-home/
+.braces-depth-v2.lock/

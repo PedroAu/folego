@@ -1,0 +1,97 @@
+{
+  "subtaskId": "SAAS-01-sw",
+  "step5_5": {
+    "predictedBugs": [
+      "A root response with status200 may contain personalized/login HTML despite no-store; every cached response requires build SHA256, root no-store is the only cache-control exception.",
+      "A partially installed new release could overwrite the active cache; release identity includes all bytes and SW logic, incomplete install touches only the new release and deletes that release on failure.",
+      "CacheStorage.match across origins/releases could serve stale private content; fetch uses only exact allowlist path and active release cache.",
+      "Cache write quota failure could replace a successful network response with an error; background cache writes consume failures and always return the original network response.",
+      "A bare query delimiter /? has URL.search empty; literal query delimiters also bypass the worker, with explicit negative tests.",
+      "encodeURIComponent encodes ordinary pathname punctuation differently from native Request URLs, preventing offline interception; assigning URL.pathname now derives the canonical key.",
+      "Canonical names can contain String.replace replacement tokens such as $& or $'; generated JSON must be inserted with a replacement callback to prevent marker expansion."
+    ],
+    "edgeCases": [
+      "Root/static URLs with any query, URL credentials, foreign origin, unknown asset and private/API/auth/export navigations bypass respondWith entirely.",
+      "A complete existing same-release cache is revalidated; a partial cache is rebuilt and cannot activate until every entry verifies.",
+      "Private cache-control is rejected including root; no-store static assets rejected; known root bytes with no-store accepted.",
+      "Missing asset, redirect, HTTP401/500 or body digest mismatch rejects install without deleting an older active release.",
+      "Activation deletes only release-hash names under the exclusive prefix and two exact legacy names, preserving unrelated caches and all local storage.",
+      "An already existing partial same-release cache is never deleted by a failed install: only newly added entries are rolled back. A fresh failed candidate is removed, preventing accumulation from repeated bad releases; successful activation removes old own release caches.",
+      "Percent and backslash filenames reject generation before writing a replacement SW. Literal ?/# are encoded path bytes, not query/fragment; nested ordinary punctuation, spaces, brackets and replacement-token names retain exact file hashes offline."
+    ],
+    "errorHandling": true,
+    "securityCheck": true,
+    "passed": true
+  },
+  "step6_5": {
+    "followsPatterns": true,
+    "noHardcoded": true,
+    "testsAdded": true,
+    "docsUpdated": true,
+    "noConsoleLogs": true,
+    "passed": true,
+    "notes": [
+      "Focused eslint public/sw.js scripts/precache.mjs tests/saas-sw-build.test.ts passed after removing one unused test import.",
+      "19/19 official generator and VM behavior tests passed; these are unit evidence, not real-browser SW lifecycle proof.",
+      "Both TypeScript configurations passed before the final JS-only exact-query guard refinement; no TS production signature changed.",
+      "First npm run build passed (.tmp/saas-sw-build.log). After exact-query guard correction, official generator was rerun for .browser-dist and generated SW copied to dist/client. No second JS/framework build was claimed.",
+      "Final static bytes, source SHA256 and root digest match pinned in .tmp/saas-sw-artifact-sha256.json. app/shell.ts decoded UTF8 bytes equal expected root hash; hosted static resources match local browser output.",
+      "Natural waiting/activation, real Chromium/WebKit behavior and hosted runtime remain independent QA responsibilities. Root owns final integrated global build after browser freeze."
+    ]
+  },
+  "overallVerdict": "PASSED_SCOPED_CANONICALIZATION_UNIT_PATCH_BROWSER_QA_PENDING",
+  "skipped": false,
+  "ids": {
+    "search": [
+      "public/sw.js",
+      "scripts/precache.mjs",
+      "scripts/build-hosted.mjs",
+      "app/route.ts",
+      "app/shell.ts",
+      "qa/SAAS-01-SERVICE-WORKER-VALIDATION-PLAN.md"
+    ],
+    "decisions": [
+      "ADAPT public/sw.js: preserve network-first and natural lifecycle, replace broad cache rules with exact generated paths, digest checks and release ownership.",
+      "ADAPT scripts/precache.mjs: reuse local/hosted CLI pipeline and derive manifest from actual recursive build assets and bytes.",
+      "REUSE scripts/build-hosted.mjs unchanged: it already generates shell from the same index bytes and copies generated SW to hosted output after framework build.",
+      "CREATE tests/saas-sw-build.test.ts: existing DOM tests block SW and do not verify generator outputs or negative cache behavior.",
+      "ADAPT generator canonicalization via URL.pathname and literal callback replacement; REUSE existing real generator/VM harness for native Request matching and ambiguous-name rejection. public/sw.js remains byte-identical."
+    ]
+  },
+  "freeze": {
+    "release": "fd2b7162f7e3d5f3ce70c221797dcfb30d3d995b0b1e81b79458a046214e9e98",
+    "cache": "folego-shell-fd2b7162f7e3d5f3ce70c221797dcfb30d3d995b0b1e81b79458a046214e9e98",
+    "resources": 7,
+    "pinnedFiles": 21,
+    "sourceSha256": {
+      "public/sw.js": "5762c17ab5b71bb97299003f199c99b00fc9426a84ab5095c4c402ae8d7aedf5",
+      "scripts/precache.mjs": "9da7bf18b2686ecc83863ba5a27b7ac29c518f6abf82d3c1c5c3e188cd67d965",
+      "scripts/build-hosted.mjs": "be9f9bfffb1e056b5eb83ad28c755da9b40be6d0fd8746f127fe53433a34d3d7",
+      "tests/saas-sw-build.test.ts": "083ce595c6afc7b03103b5f9c87b9cc7ba9a140b2916f667a2bcab0e2f9ef229"
+    },
+    "sourceOwnership": [
+      "public/sw.js",
+      "scripts/precache.mjs",
+      "tests/saas-sw-build.test.ts",
+      "plan/self-critique-SAAS-01-sw.json"
+    ],
+    "buildHostedReusedUnchanged": true
+  },
+  "canonicalizationPatch": {
+    "sourceSha256": {
+      "scripts/precache.mjs": "da3884770bdfeefd07fc6b79bbcd335e4a1bcc36af851203298ef401317564b5",
+      "tests/saas-sw-build.test.ts": "124990f0a2d025cddbc9d4fa54f5419dcb6086ad6789ac60b66f0d4eb71c1eec",
+      "public/sw.js": "5762c17ab5b71bb97299003f199c99b00fc9426a84ab5095c4c402ae8d7aedf5"
+    },
+    "validation": {
+      "focusedLint": "PASS",
+      "officialGenerationAndVmTests": "23/23 PASS, zero fail/skip/todo",
+      "productionArtifactsRegenerated": false,
+      "frozenArtifactHashesUnchanged": 16,
+      "realOfflineSpecialFilenameBrowserQa": "PENDING focused Chromium/WebKit case after this source freeze"
+    },
+    "priorArtifactFreeze": "The earlier freeze field and .tmp/saas-sw-artifact-sha256.json retain the preceding production artifact snapshot; generator/test source hashes there are historical and superseded by this patch.",
+    "codeRabbitMinor": "Canonicalization fixed locally; special-character browser verification is independent QA.",
+    "codeRabbitMajor": "OPEN EXTERNAL COMPATIBILITY GATE. Root digest verification remains exact and unchanged; no hosted deployment/authenticated-origin verification performed. See validation plan lines71-93."
+  }
+}

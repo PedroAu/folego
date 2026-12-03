@@ -1,0 +1,84 @@
+{
+  "story": "SAAS-01",
+  "agent": "Gage/devops dependency executor",
+  "status": "Implemented locally; final QA/story gate pending coordinator",
+  "authorizedScope": [
+    "Two exact parent-scoped dependency overrides",
+    "Real compatibility/adversarial tests",
+    "Isolated npm install/build and active npm ci",
+    "Promote generated candidate artifacts only after source/config equivalence"
+  ],
+  "preserved": [
+    "Dirty checkout/unrelated edits",
+    "miniflare sharp override",
+    "All direct package versions",
+    "public/sw.js source template",
+    "Original manifests and generated artifact backups"
+  ],
+  "findingsCorrected": [
+    "Satori CJS-vs-ESM harness import corrected; original7/8 log retained",
+    "Useful mapped source location replaces unmapped end-of-generated-code assertion; quoting error retained",
+    "Independent QA harness lint/quoting corrected by author before repeat gates",
+    "Generated public/assets classified as outputs rather than source inventory; preflight aborted before artifact mutation",
+    "H4 discovered frontend LOCAL in first isolated artifact: executor omitted VITE_HOSTED_BUILD=1; first artifacts/promotions preserved as INSUFFICIENT_H4_LOCAL_MODE, rebuilt isolated candidate with explicit public flag, static guard4/4, then promoted four outputs after93source/config hashes matched"
+  ],
+  "preexistingBehavior": [
+    "core-utils import.meta.url in .cts/CJS returns undefined+warning both baseline and candidate",
+    "async sourcemap cts/mts normalizes source extension to .ts both baseline and candidate (QA)"
+  ],
+  "validation": {
+    "candidateExecutor": {
+      "pass": 8,
+      "fail": 0,
+      "skip": 0
+    },
+    "candidateIndependentQa": {
+      "pass": 6,
+      "fail": 0,
+      "skip": 0
+    },
+    "candidateFullSuite": {
+      "pass": 351,
+      "fail": 0,
+      "skip": 0
+    },
+    "candidateLint": "PASS after QA harness freeze",
+    "candidateTypecheck": "PASS",
+    "candidateBuild": "Build1 exit0 but INSUFFICIENT_H4_LOCAL_MODE; build2 PASS isolated portable allowlisted env + VITE_HOSTED_BUILD=1 explicit",
+    "activeNpmCi": "PASS --ignore-scripts",
+    "activeDependencyTree": "identical to candidate; zero npm ls problems",
+    "activeAudit": {
+      "high": 6,
+      "moderate": 0,
+      "rootUnfixed": "braces GHSA-vfj7-8cjw-p6xm"
+    },
+    "activeFinalGates": "Coordinator pending",
+    "buildSourceEquivalence": 93,
+    "promotedGeneratedFiles": 121,
+    "staticHostedModeGuard": "4/4 PASS build2; runtime render still delegated",
+    "runtimeAndBrowser": "Coordinator/runtime executor pending; first H4 failure retained"
+  },
+  "risksOpen": [
+    "Braces high advisory remains OPEN without suppression or fake version",
+    "Final active gates/browser/scan T16 coordinated separately",
+    "No remote deploy, hosted edge or physical iPhone validation",
+    "No fresh install on Linux platform"
+  ],
+  "evidence": "outputs/financas-pessoais/qa/saas-01-dependency-checkpoint/executor-evidence",
+  "fileList": [
+    "outputs/financas-pessoais/package.json",
+    "outputs/financas-pessoais/package-lock.json",
+    "outputs/financas-pessoais/tests/saas-dependency-compat.test.ts",
+    "outputs/financas-pessoais/tests/saas-dependency-independent.test.ts",
+    "outputs/financas-pessoais/dist/",
+    "outputs/financas-pessoais/.browser-dist/",
+    "outputs/financas-pessoais/public/assets/",
+    "outputs/financas-pessoais/app/shell.ts",
+    "outputs/financas-pessoais/qa/saas-01-dependency-checkpoint/executor-evidence",
+    "plan/self-critique-SAAS-01-dependencies.json",
+    "outputs/financas-pessoais/qa/saas-01-dependency-checkpoint/executor-evidence-hosted-mode-2",
+    "outputs/financas-pessoais/qa/saas-01-dependency-checkpoint/EXECUTOR-BUILD-CORRECTION.md"
+  ],
+  "noPrematureClaims": true,
+  "evidenceHostedBuildCorrection": "outputs/financas-pessoais/qa/saas-01-dependency-checkpoint/executor-evidence-hosted-mode-2"
+}

@@ -1,0 +1,58 @@
+{
+  "subtaskId": "SAAS-01-rate",
+  "critiquedAt": "2026-10-20",
+  "scope": "Local synthetic rate-limit correction only; root owns integrated gates and story administration.",
+  "ids": [
+    {"files": ["server/saas/rate-limit.ts"], "decision": "ADAPT", "search": "Existing D1RateLimiter and rate_limit_buckets schema", "reason": "Retain atomic durable counters and expiry; replace implicit anonymous fallback with explicit global admission/health and trusted principal dimensions; rate-v2 retires old bucket keys."},
+    {"files": ["server/saas/api.ts", "app/api/v1/service.ts"], "decision": "ADAPT", "search": "Existing handleSaasRequest and sitesApiContext", "reason": "Sequence admission, optional trusted-IP authentication, verified-identity authentication, account resolution and operation quota; document Sites metadata boundary."},
+    {"files": ["tests/saas-api.test.ts", "tests/saas-adversarial.test.ts"], "decision": "ADAPT", "search": "Concrete policies and anonymous fallback tests across tests/saas*.test.ts", "reason": "Require six policy categories and evolve old anonymous regression to explicit shared admission plus missing-dimension 503; preserve all financial assertions."},
+    {"files": ["plan/self-critique-SAAS-01-rate.json"], "decision": "CREATE", "search": "Existing plan/self-critique-SAAS-01-api.json and shadow checklist evidence", "reason": "Bounded fix needs distinct IDS and pre/post-test checkpoint evidence without rewriting historical evidence."}
+  ],
+  "autoDecisions": [
+    "Use supplied six-category contract with no threshold defaults; no migration or external integration.",
+    "Root owns full suite/build and story records. Worker runs focused tests, focused eslint and package typecheck."
+  ],
+  "step5_5": {
+    "predictedBugs": [
+      "Shared authentication without IP can block unrelated verified identities: only admission/health use global dimensions.",
+      "Rate-limited authenticated requests can provision accounts before denial: verified-identity auth quota now precedes resolveAccount.",
+      "Optional trusted IP can be counted twice during authentication: preverify auth consumes IP only; postverify auth consumes provider/subject only."
+    ],
+    "edgeCases": [
+      "Old four-category policy fails configuration with sanitized 503 rather than receiving defaults.",
+      "Missing or whitespace-only trusted dimensions in auth/read/mutation/restore fail closed before bucket writes.",
+      "Concurrent limiter instances share explicit admission; exact next-window boundary resets quota and bounded expiration remains atomic.",
+      "Health consumes health only and never verifies identity or consumes admission/auth/read.",
+      "Old poisoned rate-v1 buckets cannot collide with rate-v2 hashes."
+    ],
+    "errorHandling": true,
+    "securityCheck": true,
+    "passed": true
+  },
+  "step6_5": {
+    "followsPatterns": true,
+    "noHardcoded": true,
+    "testsAdded": true,
+    "docsUpdated": true,
+    "documentation": "Architect owns qa/SAAS-01-RATE-LIMIT-DESIGN.md and contract/readme updates; design exists and matches call order.",
+    "noConsoleLogs": true,
+    "passed": true
+  },
+  "validation": [
+    "node --test tests/saas-api.test.ts tests/saas-adversarial.test.ts: 31/31 PASS, zero skips (before final nonblank predicate).",
+    "node --test tests/saas-api.test.ts: 8/8 PASS, zero skips after nonblank predicate and blank-dimension assertions.",
+    "npx eslint server/saas/rate-limit.ts server/saas/api.ts app/api/v1/service.ts tests/saas-api.test.ts tests/saas-adversarial.test.ts: PASS after final code.",
+    "npm run typecheck: PASS after final code."
+  ],
+  "scopedDoD": {
+    "boundedFixImplemented": true,
+    "existingFinancialAssertionsPreserved": true,
+    "newDependenciesOrMigrations": false,
+    "independentQa": "Pending QA-owned tests/saas-rate-adversarial.test.ts and verdict.",
+    "fullStoryDoD": "Not complete: root owns story checklist/file list, integrated lint/test/build and remaining PWA/edge work. This worker does not change story status.",
+    "externalExecution": "None. Local synthetic fixtures only. No deployment or operational thresholds."
+  },
+  "overallVerdict": "PASSED_SCOPED_SELF_REVIEW_QA_PENDING",
+  "skipped": false,
+  "skipWarning": null
+}

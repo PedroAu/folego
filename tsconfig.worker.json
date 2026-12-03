@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2023"
+    ],
+    "types": [
+      "node",
+      "@cloudflare/workers-types"
+    ]
+  },
+  "include": [
+    "app",
+    "db",
+    "cloudflare-env.d.ts",
+    "server/cloud.ts",
+    "server/personal-bank.ts",
+    "src/core.ts",
+    "tests/helpers/**/*.worker.ts"
+  ],
+  "exclude": []
+}

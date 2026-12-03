@@ -1,0 +1,213 @@
+import assert from 'node:assert/strict';
+import {createHash,randomUUID} from 'node:crypto';
+import {mkdir,mkdtemp,readFile,writeFile,lstat,readdir,rm,statfs,realpath} from 'node:fs/promises';
+import {writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawn,execFile,execFileSync} from 'node:child_process';
+import {promisify} from 'node:util';
+
+export const PACKAGE=fileURLToPath(new URL('../../../',import.meta.url));
+export const BASE=join(PACKAGE,'qa/saas-01-h6-capacity-checkpoint');
+export const RELEASE='b43c80cc735d67ce1bdc7a806b450d8db36b0e8fc935152eb7f9b20633e2a338';
+export const PLAN_SHA='e646ceedc043635c95b0b4f4444a909137eb03fc91073ea074434c99f5e52d3f';
+export const REVIEW_SHA='f1b89d13c4bed0fad5aa31f271b8229e1e7e6f9346aa77033d96d3e90f9c629f';
+export const PHASES=Object.freeze(['P0','P1','P2']); // P3 deliberately has no executable branch.
+export const LIMITS=Object.freeze({phaseMs:180000,workMs:165000,termGraceMs:10000,cleanupReserveMs:5000,sampleMs:250,maxSamples:800,diskBytes:512*1024*1024,rssBytes:2*1024*1024*1024,maxDiskEntries:20000});
+export const SOURCE_PATHS=Object.freeze(['tests/helpers/saas-hosted-runtime.mjs','tests/helpers/saas-hosted-v1-fixtures.mjs','tests/helpers/saas-hosted-provider-fixture.mjs','tests/saas-hosted-h6-capacity.runtime.ts','qa/saas-01-h6-capacity-checkpoint/dev/run-phase.mjs','src/core.ts','drizzle/0000_brainy_falcon.sql','drizzle/0001_keen_bug.sql','drizzle/0002_last_gauntlet.sql','package.json','package-lock.json','qa/SAAS-01-H6-VOLUME-PLAN.md','qa/saas-01-h6-capacity-checkpoint/plan-review.json','qa/saas-01-h6-observer-checkpoint/qa-result-review.json']);
+const execFileAsync=promisify(execFile);
+export const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+export const json=async path=>{assert.equal((await lstat(path)).isSymbolicLink(),false);return JSON.parse(await readFile(path,'utf8'));};
+export const persist=async(path,value)=>writeFile(path,JSON.stringify(value,null,2)+'\n',{flag:'wx'});
+const within=(root,path)=>path.startsWith(root+sep)&&path!==root;
+
+export async function checkedGate(phase){
+ assert.ok(PHASES.includes(phase),'Only P0/P1/P2 exist');
+ const freezePath=join(BASE,'dev/freeze-inputs.json'),freezeBytes=await readFile(freezePath),freeze=JSON.parse(freezeBytes),freezeSha256=sha(freezeBytes);
+ assert.deepEqual(Object.keys(freeze.sourceHashes).sort(),[...SOURCE_PATHS].sort(),'Only literal non-profile freeze inputs are accepted');
+ assert.equal(freeze.artifactManifest,RELEASE);assert.equal(freeze.sourceHashes['qa/SAAS-01-H6-VOLUME-PLAN.md'],PLAN_SHA);assert.equal(freeze.sourceHashes['qa/saas-01-h6-capacity-checkpoint/plan-review.json'],REVIEW_SHA);
+ for(const[path,hash]of Object.entries(freeze.sourceHashes)){assert.ok(!path.startsWith('/')&&!path.split('/').includes('..'));assert.equal(sha(await readFile(join(PACKAGE,path))),hash,'Source freeze mismatch');}
+ const g0Path=join(BASE,'g0-review.json'),g0Bytes=await readFile(g0Path),g0=JSON.parse(g0Bytes),g0Sha256=sha(g0Bytes);
+ assert.equal(g0.gate,'G0');assert.equal(g0.verdict,'APPROVED');assert.equal(g0.freezeSha256,freezeSha256);assert.deepEqual(g0.allowedPhases,['P0','P1']);
+ const receipt=async previous=>{
+  const entry=await json(join(BASE,'dev',`pass-${previous}-${g0Sha256}.json`));assert.equal(entry.phase,previous);assert.equal(entry.freezeSha256,freezeSha256);
+  const directory=await realpath(join(BASE,entry.relativeDirectory));assert.ok(within(join(BASE,'dev/runs'),directory));
+  const resultBytes=await readFile(join(directory,'result.json')),terminalBytes=await readFile(join(directory,'terminal.json'));assert.equal(sha(resultBytes),entry.resultSha256);assert.equal(sha(terminalBytes),entry.terminalSha256);
+  for(const name of ['hard-deadline.json','finalization-status.json','terminal-minimum.json'])await lstat(join(directory,name)).then(()=>assert.fail('Failed finalization invalidates any receipt'),error=>{if(error.code!=='ENOENT')throw error;});
+  const result=JSON.parse(resultBytes),terminal=JSON.parse(terminalBytes);assert.equal(result.status,'PASS');assert.equal(result.phase,previous);assert.equal(terminal.exitCode,0);assert.equal(terminal.inventoryVerification,'VERIFIED');assert.deepEqual(terminal.remainingOwned,[]);assert.equal(terminal.temporaryDirectoryRemoved,true);return entry;
+ };
+ if(phase==='P1'||phase==='P2')await receipt('P0');
+ if(phase==='P2'){
+  const p1=await receipt('P1'),p0=await receipt('P0'),g1=await json(join(BASE,'g1-review.json'));
+  assert.equal(g1.gate,'G1');assert.equal(g1.verdict,'APPROVED');assert.deepEqual(g1.allowedPhases,['P2']);assert.equal(g1.g0ReviewSha256,g0Sha256);assert.equal(g1.freezeSha256,freezeSha256);assert.deepEqual(g1.resultHashes,{P0:p0.resultSha256,P1:p1.resultSha256});
+ }
+ return {freeze,freezeSha256,g0Sha256};
+}
+
+const PS_COLUMNS='pid=,ppid=,pgid=,rss=,lstart=,stat=,comm=';
+function parseInventory(stdout){return stdout.split('\n').filter(Boolean).map(line=>{const fields=line.trim().split(/\s+/);assert.ok(fields.length>=11,'Unexpected ps columns');return {pid:Number(fields[0]),ppid:Number(fields[1]),pgid:Number(fields[2]),rssBytes:Number(fields[3])*1024,birth:fields.slice(4,9).join(' '),state:fields[9],executable:fields.slice(10).join(' ')};}).filter(row=>row.executable!=='ps'&&!row.executable.endsWith('/ps'));}
+export async function processInventory(){
+ const {stdout}=await execFileAsync('ps',['-axo',PS_COLUMNS],{maxBuffer:2*1024*1024,timeout:1000});return parseInventory(stdout);
+}
+export function descendants(rows,root){
+ const selected=new Set([root]);let changed=true;while(changed){changed=false;for(const row of rows)if(selected.has(row.ppid)&&!selected.has(row.pid)){selected.add(row.pid);changed=true;}}
+ return rows.filter(row=>selected.has(row.pid));
+}
+export async function diskUsage(root){
+ const pending=[root];let apparentBytes=0,allocatedBytes=0,entries=0;
+ while(pending.length){const path=pending.pop(),stat=await lstat(path);
+  assert.ok(++entries<=LIMITS.maxDiskEntries,'Disk inventory finite bound exceeded');assert.equal(stat.isSymbolicLink(),false,'Owned runtime symlink is unsupported');allocatedBytes+=Number(stat.blocks??0)*512;
+  if(stat.isDirectory())for(const name of await readdir(path))pending.push(join(path,name));else if(stat.isFile())apparentBytes+=stat.size;
+ }
+ return {apparentBytes,allocatedBytes,entries,nonAtomicFilesystemSample:true};
+}
+export async function resources(context,runDir){
+ const root=await realpath(context.tempParent),target=await realpath(runDir);assert.ok(within(root,target));
+ const [disk,rows]=await Promise.all([diskUsage(target),processInventory()]),owned=descendants(rows,context.runnerPid),rssBytes=owned.reduce((n,row)=>n+row.rssBytes,0);
+ assert.ok(Math.max(disk.apparentBytes,disk.allocatedBytes)<=LIMITS.diskBytes,'Pilot local disk ceiling exceeded');assert.ok(rssBytes<=LIMITS.rssBytes,'Pilot sampled RSS ceiling exceeded');
+ return {at:Date.now(),disk,rss:{nodePid:process.pid,nodeBytes:process.memoryUsage().rss,ownedSumBytes:rssBytes,processes:owned},sampledOnly:true,observerPsProcessExcluded:true};
+}
+export async function childContext(phase){
+ const context=await json(process.env.FOLEGO_H6_CONTEXT??'');assert.equal(context.phase,phase);assert.equal(context.runnerPid,process.ppid);assert.ok(Date.now()<context.workDeadlineAt);
+ assert.ok(within(join(BASE,'dev/runs'),context.output));const gates=await checkedGate(phase);assert.equal(context.freezeSha256,gates.freezeSha256);assert.equal(context.g0Sha256,gates.g0Sha256);return context;
+}
+
+export async function stopFixtureDiskSampling(context,runDir){
+ assert.equal(typeof process.send,'function','Fixture cleanup requires the owned runner IPC channel');
+ const token=randomUUID();
+ await new Promise((yes,no)=>{
+  const timer=setTimeout(()=>finish(new Error('Disk sampler cleanup handshake deadline')),Math.max(1,context.hardDeadlineAt-LIMITS.cleanupReserveMs-Date.now()));
+  const finish=error=>{clearTimeout(timer);process.off('message',listener);process.off('disconnect',disconnected);if(error)no(error);else yes();};
+  const listener=message=>{if(message?.type==='fixture-disk-stopped'&&message.token===token)finish();};
+  const disconnected=()=>finish(new Error('Runner disconnected before disk stop acknowledgment'));
+  process.on('message',listener);process.once('disconnect',disconnected);
+  process.send({type:'fixture-closing',token,phase:context.phase,runDir},error=>{if(error)finish(error);});
+ });
+}
+
+async function main(){
+ const args=process.argv.slice(2);assert.equal(args.length,2,'Use --phase P0|P1|P2');assert.equal(args[0],'--phase');const phase=args[1];
+ const gates=await checkedGate(phase);
+ const startedAt=Date.now(),workDeadlineAt=startedAt+LIMITS.workMs,hardDeadlineAt=startedAt+LIMITS.phaseMs;
+ const output=join(BASE,'dev/runs',`${phase}-${startedAt}-${randomUUID().slice(0,8)}`),commandLog=join(output,'command.log');
+ let child,tempParent,context,exitCode=null,firstFailure=null,timer,samplePromise=null,stopped=false,diskStopped=false,fixtureLifecycle='STARTUP',temporaryDirectoryRemoved=false;
+ let remainingOwned=null,inventoryVerification='UNKNOWN',lastInventoryAt=null,unknownBytes=0,unknownLines=0,highWaterRss=0;
+ const known=new Map(),samples=[],lifecycle=[],cleanupErrors=[],suppressed=createHash('sha256');
+ const fail=(stage,code)=>{firstFailure??={stage,code};};
+ const terminal=extra=>({phase,exitCode:firstFailure?1:0,childExitCode:exitCode,firstFailure,retries:0,remainingOwned,inventoryVerification,lastInventoryAt,lastKnownOwned:[...known.values()],temporaryDirectoryRemoved,cleanupComplete:inventoryVerification==='VERIFIED'&&remainingOwned?.length===0&&temporaryDirectoryRemoved,fixtureLifecycle,lifecycle,cleanupErrors,elapsedMs:Date.now()-startedAt,deadlineMs:LIMITS.phaseMs,workBudgetMs:LIMITS.workMs,cleanupIncludedInDeadline:true,...extra});
+ const best=async(stage,operation)=>{try{return await operation();}catch{fail(stage,'BEST_EFFORT_OPERATION_FAILED');cleanupErrors.push({stage,at:Date.now()});return null;}};
+ const register=async()=>{
+  try{
+   const rows=await processInventory();for(const row of descendants(rows,process.pid))if(row.pid!==process.pid)known.set(row.pid,row);
+   if(child?.exitCode===null)for(const row of rows)if(row.pgid===child.pid&&row.pid!==process.pid)known.set(row.pid,row);
+   remainingOwned=rows.filter(row=>row.pid!==process.pid&&known.get(row.pid)?.birth===row.birth);inventoryVerification='VERIFIED';lastInventoryAt=Date.now();return remainingOwned;
+  }catch{remainingOwned=null;inventoryVerification='UNKNOWN';throw new Error('OWNED_INVENTORY_UNAVAILABLE');}
+ };
+ const inspect=async stage=>{try{return await register();}catch{fail(stage,'OWNED_INVENTORY_UNAVAILABLE');cleanupErrors.push({stage,at:Date.now()});return null;}};
+ const verifyKnown=async()=>{
+  if(!known.size)return [];
+  try{const {stdout}=await execFileAsync('ps',['-p',[...known.keys()].join(','),'-o',PS_COLUMNS],{timeout:1000,maxBuffer:2*1024*1024});return parseInventory(stdout).filter(row=>known.get(row.pid)?.birth===row.birth);}
+  catch{fail('SIGNAL_VERIFICATION','KNOWN_PID_BIRTH_UNVERIFIED');cleanupErrors.push({stage:'SIGNAL_VERIFICATION',at:Date.now()});return null;}
+ };
+ const signalOwned=async signal=>{
+  const rows=await inspect('SIGNAL_INVENTORY')??await verifyKnown();
+  if(rows===null)return;
+  for(const row of [...rows].reverse())try{process.kill(row.pid,signal);}catch(error){if(error.code!=='ESRCH'){fail('SIGNAL','OWNED_SIGNAL_FAILED');cleanupErrors.push({stage:'SIGNAL',pid:row.pid,at:Date.now()});}}
+ };
+ const alive=rows=>rows.filter(row=>!row.state.startsWith('Z'));
+ const until=async deadline=>{while(Date.now()<deadline){const rows=await inspect('WAIT_INVENTORY');if(rows===null||!alive(rows).length)return;await new Promise(yes=>setTimeout(yes,100));}};
+ const terminate=async()=>{await signalOwned('SIGTERM');await until(Math.min(Date.now()+LIMITS.termGraceMs,hardDeadlineAt-LIMITS.cleanupReserveMs));await signalOwned('SIGKILL');};
+ // Reserve 500 ms inside the 180 s envelope for a bounded synchronous emergency record.
+ const absoluteTimer=setTimeout(()=>{
+  fail('HARD_DEADLINE','PHASE_INTERRUPTED_CLEANUP_INCOMPLETE');inventoryVerification='UNKNOWN';remainingOwned=null;
+  const attemptedSignals=[];
+  if(known.size)try{
+   const rows=parseInventory(execFileSync('ps',['-p',[...known.keys()].join(','),'-o',PS_COLUMNS],{encoding:'utf8',timeout:150,maxBuffer:2*1024*1024}));
+   for(const row of rows)if(known.get(row.pid)?.birth===row.birth)try{process.kill(row.pid,'SIGKILL');attemptedSignals.push({pid:row.pid,birth:row.birth,signal:'SIGKILL'});}catch{/* No unverified PID is signaled. */}
+  }catch{cleanupErrors.push({stage:'HARD_DEADLINE_BIRTH_VERIFICATION',at:Date.now()});}
+  const minimum=terminal({status:'RED',hardDeadline:true,attemptedSignals,cleanupComplete:false});
+  for(const name of ['hard-deadline.json','terminal-hard-deadline.json'])try{writeFileSync(join(output,name),JSON.stringify(minimum,null,2)+'\n',{flag:'wx'});}catch{/* Independent best-effort files; never claim cleanup success. */}
+  process.exit(124);
+ },LIMITS.phaseMs-500);
+ try{
+  await mkdir(output,{recursive:true,mode:0o700});
+  await persist(join(BASE,'dev',`claim-${phase}-${gates.g0Sha256}.json`),{phase,output,startedAt,freezeSha256:gates.freezeSha256,retry:0});
+  tempParent=await mkdtemp(join(tmpdir(),'folego-h6-capacity-'));
+  context={phase,output,tempParent,runnerPid:process.pid,startedAt,workDeadlineAt,hardDeadlineAt,freezeSha256:gates.freezeSha256,g0Sha256:gates.g0Sha256};
+  await persist(join(output,'context.json'),context);await persist(join(output,'sources.json'),gates.freeze);await persist(join(output,'invocation.json'),{argv:[process.execPath,'tests/saas-hosted-h6-capacity.runtime.ts','--phase',phase],limits:LIMITS,retry:0,nodeVersion:process.version,globalEnvironment:'minimal; no env/profile/NODE_OPTIONS inherited',gate:'G0 authorizes only P0/P1; separate G1 authorizes only P2'});
+  await persist(join(output,'process.json'),{runnerPid:process.pid,startedAt,tempParent,ownedTemporaryParent:true});
+ }catch{
+  fail('PRE_RUNTIME_SETUP','SETUP_OR_SINGLE_USE_CLAIM_REJECTED');remainingOwned=[];inventoryVerification='VERIFIED';
+  if(tempParent)await best('SETUP_TEMP_CLEANUP',async()=>{await rm(tempParent,{recursive:true,force:true});temporaryDirectoryRemoved=await lstat(tempParent).then(()=>false,error=>error.code==='ENOENT');});else temporaryDirectoryRemoved=true;
+  await best('SETUP_TERMINAL',()=>persist(join(output,'terminal.json'),terminal({runtimeStarted:false})));clearTimeout(absoluteTimer);process.exitCode=1;return;
+ }
+ const sample=()=>{
+  if(samplePromise||stopped)return samplePromise;
+  samplePromise=(async()=>{
+   try{
+    const rows=await register();assert.ok(samples.length<LIMITS.maxSamples,'Sample bound');let ownership;
+    if(!diskStopped){try{ownership=await json(join(output,'runtime-ownership.json'));}catch(error){if(error.code!=='ENOENT'||fixtureLifecycle!=='STARTUP')throw error;}}
+    let measured;
+    if(ownership&&!diskStopped){assert.equal(ownership.pid,child.pid);assert.ok(['STARTUP','ACTIVE'].includes(fixtureLifecycle));fixtureLifecycle='ACTIVE';measured=await resources(context,ownership.runDir);}
+    else measured={at:Date.now(),disk:null,stage:diskStopped?'FIXTURE_DISK_STOPPED_RSS_CONTINUES':'FIXTURE_STARTUP',rss:{nodePid:process.pid,nodeBytes:process.memoryUsage().rss,ownedSumBytes:process.memoryUsage().rss+rows.reduce((sum,row)=>sum+row.rssBytes,0),processes:rows},sampledOnly:true,observerPsProcessExcluded:true};
+    assert.ok(measured.rss.ownedSumBytes<=LIMITS.rssBytes);samples.push(measured);highWaterRss=Math.max(highWaterRss,measured.rss.ownedSumBytes);
+   }catch{fail('RESOURCE_SAMPLE','LOCAL_RESOURCE_OBSERVATION_FAILED');}
+  })().finally(()=>{samplePromise=null;});return samplePromise;
+ };
+ const closing=async message=>{
+  if(message?.type!=='fixture-closing')return;
+  try{
+   assert.equal(message.phase,phase);assert.equal(typeof message.token,'string');assert.ok(['STARTUP','ACTIVE'].includes(fixtureLifecycle));
+   // This transition is synchronous before any await: no new disk scan may start.
+   diskStopped=true;fixtureLifecycle='CLOSING';lifecycle.push({state:'CLOSING',at:Date.now(),token:message.token});
+   if(samplePromise)await samplePromise;
+   const target=await realpath(message.runDir),root=await realpath(tempParent);assert.ok(within(root,target));
+   lifecycle.push({state:'DISK_DRAINED',at:Date.now(),token:message.token});
+   await new Promise((yes,no)=>child.send({type:'fixture-disk-stopped',token:message.token},error=>error?no(error):yes()));
+  }catch{fail('FIXTURE_LIFECYCLE','DISK_STOP_HANDSHAKE_FAILED');}
+ };
+ process.once('SIGTERM',()=>fail('INTERRUPTED','RUNNER_TERMINATED'));process.once('SIGINT',()=>fail('INTERRUPTED','RUNNER_INTERRUPTED'));
+ try{
+  const free=await statfs(tempParent);assert.ok(Number(free.bavail)*Number(free.bsize)>=2*LIMITS.diskBytes,'Insufficient local free disk');
+  child=spawn(process.execPath,['tests/saas-hosted-h6-capacity.runtime.ts','--phase',phase],{cwd:PACKAGE,detached:true,env:{PATH:process.env.PATH??'/usr/bin:/bin',TMPDIR:tempParent,LANG:'en_US.UTF-8',FOLEGO_H6_CONTEXT:join(output,'context.json')},stdio:['ignore','pipe','pipe','ipc']});
+  child.on('message',message=>{if(message?.type==='fixture-closed'){if(fixtureLifecycle==='CLOSING'){fixtureLifecycle='CLOSED';lifecycle.push({state:'CLOSED',at:Date.now()});}else fail('FIXTURE_LIFECYCLE','CLOSED_WITHOUT_CLOSING');}else void closing(message);});
+  // Register callbacks before awaiting any file IO, so an early close/error cannot be lost.
+  const redact=chunk=>{unknownBytes+=chunk.length;unknownLines+=chunk.toString().split('\n').length-1;suppressed.update(chunk);};child.stdout.on('data',redact);child.stderr.on('data',redact);
+  child.once('close',code=>{exitCode=code??1;});child.once('error',()=>{fail('SPAWN','CHILD_START_FAILED');exitCode=1;});
+  await persist(join(output,'child-process.json'),{pid:child.pid,pgid:child.pid,startedAt:Date.now()});
+  timer=setInterval(()=>void sample(),LIMITS.sampleMs);await register();
+  while(exitCode===null&&!firstFailure&&Date.now()<workDeadlineAt)await new Promise(yes=>setTimeout(yes,50));
+  if(exitCode===null){fail('WORK_DEADLINE','PHASE_INTERRUPTED');await terminate();}
+  // RSS/process sampling stays active through the child's close. Disk stopped only at its acknowledged lifecycle transition.
+  if(exitCode!==0)fail('CHILD_RESULT','PHASE_FAILED_OR_INTERRUPTED');
+  const result=await json(join(output,'result.json')).catch(()=>null);if(result?.status!=='PASS')fail('RESULT','MISSING_OR_FAILED_PHASE_RESULT');
+  if(fixtureLifecycle!=='CLOSED')fail('FIXTURE_LIFECYCLE','MISSING_CLOSED_NOTIFICATION');
+ }catch{fail('RUNNER','RUNNER_FAILED');}
+ finally{
+  await best('OWNED_TERMINATION',async()=>{const rows=await inspect('FINAL_PRE_CLEANUP_INVENTORY');if(rows===null||rows.length){if(rows?.length)fail('PROCESS_CLEANUP','OWNED_DESCENDANT_REMAINED');await terminate();}});
+  clearInterval(timer);stopped=true;if(samplePromise)await best('SAMPLE_DRAIN',()=>samplePromise);
+  const remaining=await inspect('FINAL_CLEANUP_INVENTORY');
+  if(remaining===null)fail('PROCESS_CLEANUP','OWNERSHIP_UNKNOWN_CLEANUP_INCOMPLETE');else if(remaining.length)fail('PROCESS_CLEANUP','OWNED_DESCENDANT_REMAINED');
+  if(remaining!==null&&!alive(remaining).length)await best('TEMP_CLEANUP',async()=>{await rm(tempParent,{recursive:true,force:true});temporaryDirectoryRemoved=await lstat(tempParent).then(()=>false,error=>error.code==='ENOENT');});
+  if(!temporaryDirectoryRemoved)fail('TEMP_CLEANUP','OWNED_TEMPORARY_DIRECTORY_REMAINED_OR_UNKNOWN');
+  const postCleanup=await inspect('FINAL_POST_CLEANUP_INVENTORY');if(postCleanup?.length)fail('PROCESS_CLEANUP','OWNED_DESCENDANT_REMAINED');
+  await best('RESOURCES_EVIDENCE',()=>persist(join(output,'resources.json'),{cadenceMs:LIMITS.sampleMs,samples,observedHighWaterRssBytes:highWaterRss,absolutePeakMeasured:false,isolateHeapMeasured:false,billedCpuMeasured:false,fixtureLifecycle,lifecycle,inventoryVerification,lastInventoryAt,lastKnownOwned:[...known.values()]}));
+  await best('BUDGET_PROPOSAL',async()=>{
+  if(phase==='P2'&&!firstFailure){
+   const measurements=await json(join(output,'measurements.json')),operationSamples=measurements.operations.flatMap(operation=>[operation.before,operation.after]).filter(Boolean),allSamples=[...samples,measurements.startup,...operationSamples,...measurements.checkpoints.map(checkpoint=>checkpoint.resources)].filter(Boolean),disks=allSamples.filter(sample=>sample.disk);
+   assert.ok(disks.length>0);const peakDisk=Math.max(...disks.map(sample=>Math.max(sample.disk.apparentBytes,sample.disk.allocatedBytes))),startupDisk=Math.max(measurements.startup.disk.apparentBytes,measurements.startup.disk.allocatedBytes),growth=Math.max(0,peakDisk-startupDisk),largestSaveDelta=Math.max(0,...measurements.operations.map(operation=>operation.after?Math.max(operation.after.disk.apparentBytes,operation.after.disk.allocatedBytes)-Math.max(operation.before.disk.apparentBytes,operation.before.disk.allocatedBytes):0)),rssPeak=Math.max(highWaterRss,...allSamples.map(sample=>sample.rss.ownedSumBytes)),perSave=Math.max(4*1024*1024,Math.ceil(growth/3),largestSaveDelta),projected=peakDisk+48*perSave*2;
+   await persist(join(output,'budget-proposal.json'),{status:'PROPOSAL_ONLY_P3_BLOCKED_PENDING_G2',observedPilotSaves:3,cadenceAndCheckpointSamplesMerged:true,observedHighWaterDiskBytes:peakDisk,observedSampleHighWaterRssBytes:rssPeak,observedGrowthBytes:growth,largestSaveDeltaBytes:largestSaveDelta,minimumModelPerSaveBytes:4*1024*1024,conservativePerSaveBytes:perSave,remainingSaves:48,walFactor:2,marginFactor:1.5,marginFloorBytes:64*1024*1024,proposedDiskBytes:Math.ceil((projected+64*1024*1024)*1.5),proposedSampleRssBudgetBytes:Math.ceil(rssPeak*1.5+64*1024*1024),bothProjectionsAlreadyPresentInPilot:true,absolutePeakMeasured:false});
+  }
+
+  });
+  await best('COMMAND_EVIDENCE',()=>writeFile(commandLog,JSON.stringify({event:'suppressed-child-output',bytes:unknownBytes,lines:unknownLines,sha256:suppressed.digest('hex')})+'\n',{flag:'a'}));
+  await best('IPC_DISCONNECT',async()=>{if(child?.connected)child.disconnect();});
+  const terminalWritten=await best('TERMINAL_EVIDENCE',async()=>{await persist(join(output,'terminal.json'),terminal());return true;});
+  if(!terminalWritten)try{writeFileSync(join(output,'terminal-minimum.json'),JSON.stringify(terminal({status:'RED'}),null,2)+'\n',{flag:'wx'});}catch{/* Independent emergency file; original failure stays in memory. */}
+  if(!firstFailure&&terminalWritten)await best('PASS_RECEIPT',async()=>{const resultBytes=await readFile(join(output,'result.json')),terminalBytes=await readFile(join(output,'terminal.json'));await persist(join(BASE,'dev',`pass-${phase}-${gates.g0Sha256}.json`),{phase,freezeSha256:gates.freezeSha256,relativeDirectory:resolve(output).slice(BASE.length+1),resultSha256:sha(resultBytes),terminalSha256:sha(terminalBytes)});});
+  if(firstFailure&&terminalWritten)try{writeFileSync(join(output,'finalization-status.json'),JSON.stringify(terminal({status:'RED'}),null,2)+'\n',{flag:'wx'});}catch{/* Best effort independent of the inventory and regular terminal writer. */}
+  clearTimeout(absoluteTimer);process.exitCode=firstFailure?1:0;
+ }
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(()=>{process.stderr.write('H6 runner blocked before phase start; check G0/G1, freeze and single-use claim.\n');process.exitCode=1;});
