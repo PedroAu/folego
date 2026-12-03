@@ -132,7 +132,7 @@ Rotas autenticadas usam `AccountContext`, CSRF, `private, no-store`, correlation
 | --- | --- |
 | `GET /api/v1/billing/summary` | assinatura/entitlements próprios e ações disponíveis |
 | `GET /api/v1/billing/offers` | ofertas aprovadas para ambiente/segmento, sem confiar em cache antigo |
-| `POST /api/v1/billing/checkout-sessions` | sessão hospedada curta e account-bound |
+| `POST /api/v1/billing/checkout-sessions` | sessão hospedada curta, vinculada à conta e idempotente por intenção de compra |
 | `POST /api/v1/billing/portal-sessions` | portal do customer próprio |
 | `POST /api/v1/billing/cancellation-preview` | efeito/data conforme policy, sem cancelar |
 | `POST /api/v1/billing/cancellations` | solicita cancelamento idempotente |
@@ -164,6 +164,8 @@ sequenceDiagram
 ```
 
 Return URL usa allowlist exata e não carrega token/segredo. `success=true`, session ID ou price enviado pelo browser não ativa nada.
+
+Antes de chamar o gateway, o desenho exige reservar no máximo uma intenção de checkout pendente por conta, associada à oferta vigente. Requisições repetidas para a mesma intenção reutilizam a chave de idempotência do gateway e a sessão válida já criada. Uma intenção incompatível enquanto outra está pendente retorna conflito. Na confirmação, a reconciliação serializa a ativação por conta e registra o identificador de assinatura. Se o provedor confirmar duas cobranças, conceder uma única assinatura efetiva, registrar o conflito e encaminhar a cobrança duplicada para a política de cancelamento ou estorno. Esses controles dependem de prova com o gateway escolhido e testes de concorrência antes da ativação.
 
 ## 10. Webhook, ordenação e reconciliação
 

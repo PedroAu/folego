@@ -117,9 +117,9 @@ O preset geral ativo é `nextjs-react`, mas não existe documento de arquitetura
 
 ## 🤖 CodeRabbit Integration
 
-> **CodeRabbit Integration**: Disabled
+> **CodeRabbit Integration**: Aplicável à revisão do PR
 >
-> `coderabbit_integration.enabled` não está habilitado em `.aiox-core/core-config.yaml`. A validação usa revisão manual e testes locais.
+> A revisão via CLI segue o gate de DevOps da publicação. Revisões manuais e testes exigidos pela story continuam obrigatórios.
 
 ## Checklist da Story
 
@@ -146,7 +146,7 @@ Checklist aplicado: `.aiox-core/product/checklists/story-draft-checklist.md`.
 | Reference Effectiveness | PASS | Constitution/config/preset são referências existentes; ausência de arquitetura financeira explicitada. |
 | Self-Containment | PASS | Fluxos, hipóteses, limites, estados de erro e escopo externo explicitados. |
 | Testing Guidance | PASS | Cálculos, persistência, CLI, responsividade e banco separados por tipo de evidência. |
-| CodeRabbit Integration | N/A | Não habilitado; aviso de revisão manual presente. |
+| CodeRabbit Integration | Pendente na implementação | Registrar escopo, resultado e resolução dos achados na revisão do PR. |
 
 **Assessment:** READY para implementação local; AC9 depende de configuração/consentimento externo e não pode ser aceito integralmente com fixtures. Clareza: 9/10. A revisão final deve confirmar os contratos pesquisados e a evidência real de banco. Status da story permanece **In Progress**.
 

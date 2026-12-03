@@ -62,6 +62,10 @@ test('independent oracles cover identity, read-save-history, A/B, replay/CAS and
   assert.deepEqual(identityDoubleOracle({ verified: true, forged: false, resolved: true }), { pass: true, code: 'IDENTITY_EXPECTATION_MET' });
   assert.equal(identityDoubleOracle({ verified: false, forged: false, resolved: true }).pass, false);
   assert.equal(readSaveHistoryOracle({ expected: a, current: a, history: [{ revision: 1, snapshot: a }], expectedHistoryIndex: 0, expectedRevision: 1 }).pass, true);
+  const edited = { ...a, movements: a.movements.map(movement => ({ ...movement, amount_cents: movement.amount_cents + 1 })) };
+  const editedHistory = { expected: edited, history: [{ revision: 2, snapshot: edited }], expectedHistoryIndex: 0, expectedRevision: 2 };
+  assert.equal(readSaveHistoryOracle({ ...editedHistory, current: a }).pass, false);
+  assert.equal(readSaveHistoryOracle({ ...editedHistory, current: edited }).pass, true);
   assert.equal(readSaveHistoryOracle({ expected: a, current: a, history: [{ revision: 1, snapshot: b }], expectedHistoryIndex: 0, expectedRevision: 1 }).pass, false);
   assert.equal(readSaveHistoryOracle({ expected: a, current: a, history: [{ revision: 1, snapshot: createSyntheticSnapshot('V0', 'A') }], expectedHistoryIndex: 0, expectedRevision: 1 }).pass, false);
   assert.equal(readSaveHistoryOracle({ expected: a, current: a, history: [{ revision: 2, snapshot: a }], expectedHistoryIndex: 0, expectedRevision: 1 }).pass, false);

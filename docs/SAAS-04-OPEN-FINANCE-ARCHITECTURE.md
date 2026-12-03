@@ -176,7 +176,7 @@ O worker:
 5. normaliza lote inteiro antes de commit;
 6. reconcilia external ID/version/hash com movimento local;
 7. preserva classificação e vínculos compatíveis;
-8. executa mutação idempotente/CAS no Finance Core;
+8. executa mutação idempotente/CAS no Finance Core e, na mesma transação do commit, confirma novamente o estado do consentimento e a versão da conexão que autorizou a busca. Se a conexão foi revogada, expirou ou mudou entre a paginação e a gravação, descarta o lote e mantém a última sincronização bem-sucedida;
 9. registra contagens/estado, sem conteúdo em logs;
 10. agenda retry limitado ou terminaliza com próximo passo.
 
@@ -184,7 +184,7 @@ Falha parcial não importa lote truncado nem atualiza `lastSuccessfulSyncAt`. `l
 
 ## 11. Revogação e ciclo de dados
 
-- pessoa pode parar novos syncs imediatamente no Fôlego;
+- a revogação local invalida a versão da conexão de forma atômica, bloqueia novos syncs e faz falhar o commit de jobs em andamento que ainda usam a versão anterior;
 - adapter solicita revogação/removal no provedor quando o contrato suportar;
 - UI mostra `revocation_pending` até confirmação;
 - instrução à instituição/provedor é apresentada quando a ação não puder ser feita por API;

@@ -59,10 +59,10 @@ O número/`wa_id` pertence a no máximo uma conta ativa. Email, nome do perfil o
 ## Recepção e segurança do webhook
 
 - endpoint público separado das APIs autenticadas do usuário;
-- verificação de assinatura da Meta sobre o corpo bruto, além do token de verificação usado no cadastro;
+- GET de cadastro valida `hub.mode=subscribe` e `hub.verify_token` e devolve `hub.challenge` em texto puro. POST de eventos valida `X-Hub-Signature-256` sobre o corpo bruto. [Contrato de webhooks da Meta](https://developers.facebook.com/docs/graph-api/webhooks/getting-started/).
 - rejeição de método, origem lógica, tamanho, schema, WABA/phone number não permitidos e timestamp fora da política;
 - deduplicação pelo ID da mensagem/evento antes de enfileirar;
-- resposta 2xx somente depois de persistir o recebimento de modo durável;
+- POST responde 2xx somente depois de persistir o recebimento de modo durável;
 - nenhum processamento demorado dentro do request;
 - payload bruto com retenção mínima e acesso restrito;
 - rate limit e alerta por remetente, número comercial e tipo de evento;

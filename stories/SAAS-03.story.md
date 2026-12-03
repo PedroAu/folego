@@ -125,9 +125,9 @@ A beta externa exige inventário, transparência, exportação, correção, excl
 
 ## 🤖 CodeRabbit Integration
 
-> **CodeRabbit Integration**: Disabled
+> **CodeRabbit Integration**: Aplicável à revisão do PR
 >
-> `coderabbit_integration.enabled` não está habilitado em `.aiox-core/core-config.yaml`. Revisões manuais continuam obrigatórias.
+> A revisão via CLI segue o gate de DevOps da publicação. Revisões manuais e testes exigidos pela story continuam obrigatórios.
 
 ## [AUTO-DECISION]
 
@@ -155,7 +155,7 @@ A beta externa exige inventário, transparência, exportação, correção, excl
 | Reference Effectiveness | PASS | Fontes específicas e estados documentais citados. |
 | Self-Containment | PASS | Categorias, estados, segurança e falhas resumidos. |
 | Testing Guidance | PASS | Isolamento, jobs, restore, redaction e E2E cobertos. |
-| CodeRabbit Integration | N/A | Integração desabilitada. |
+| CodeRabbit Integration | Pendente na implementação | Registrar escopo, resultado e resolução dos achados na revisão do PR. |
 
 **Assessment:** NEEDS REVISION antes de desenvolvimento completo. Clareza: 8/10. Bloqueios: responsáveis, canal, bases, retenção, operadores, textos e autenticação recente.
 

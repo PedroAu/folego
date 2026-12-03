@@ -174,7 +174,10 @@ NODE
     cp "${seed}/.sites-pnpm-seed.json" "${seed_stage}/.sites-pnpm-seed-applied.json" || exit 70
     # An ordinary pnpm command can initialize the store without our seed lock.
     # Publish without replacing even an empty directory created by that command.
-    mv -T --update=none "${seed_stage}" "${writable_store}" || exit 70
+    if ! mv -T -n -- "${seed_stage}" "${writable_store}"; then
+      # GNU versions differ on the exit status when an existing store wins.
+      [[ -d "${seed_stage}" && -d "${writable_store}" && ! -L "${writable_store}" ]] || exit 70
+    fi
     if [[ -d "${seed_stage}" ]]; then
       if [[ -L "${writable_store}" || ! -d "${writable_store}" ]]; then exit 78; fi
       rm -rf -- "${seed_stage}" || exit 70
@@ -198,19 +201,19 @@ trap - EXIT
 if [[ "${prepare_only}" == 1 ]]; then exit 0; fi
 
 # Configuration travels with source without embedding an absolute machine path.
-# A later restricted session selects a private store before its frozen repair.
+# A later restricted session persists its store only after its frozen repair.
 configured_store=.sites-runtime/pnpm-store
 if [[ "${store_scope}" == workspace ]]; then
   configured_store='${SITES_PNPM_SHARED_STORE:-.sites-runtime/pnpm-store}'
 elif [[ "${runtime_root}" != "${SITES_PROJECT_ROOT}/.sites-runtime" ]]; then
   configured_store='${SITES_RUNTIME_ROOT:-.sites-runtime}/pnpm-store'
 fi
-"${pnpm_command[@]}" config set package-import-method auto --location project
-"${pnpm_command[@]}" config set store-dir "${configured_store}" --location project
-"${pnpm_command[@]}" config set cache-dir "${configured_store}/policy-cache" --location project
-
-# CI=true lets native pnpm install rebuild modules whose store moved, without a
-# prompt, --force, changing the lockfile, or translating the project into npm.
+# The wrapper passes the selected writable store as an explicit CLI argument.
+# Persist the defaults only after pnpm repairs node_modules successfully.
 CI=true timeout --signal=TERM --kill-after="${SITES_INSTALL_KILL_AFTER:-15s}" \
   "${SITES_INSTALL_TIMEOUT:-8m}" node "${script_dir}/pnpm-install.mjs" \
   "${cache_seed}" "${store_scope}" "${store_state}" "${writable_store}" "${pnpm_command[@]}"
+
+"${pnpm_command[@]}" config set package-import-method auto --location project
+"${pnpm_command[@]}" config set cache-dir "${configured_store}/policy-cache" --location project
+"${pnpm_command[@]}" config set store-dir "${configured_store}" --location project

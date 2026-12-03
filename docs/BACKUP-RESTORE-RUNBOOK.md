@@ -58,7 +58,8 @@ Agenda, retenção e classes de backup permanecem **PENDENTES DE RPO/RTO, capaci
 - Incident Commander autoriza o ponto e o ambiente.
 - Escritas são interrompidas quando necessárias para uma imagem consistente.
 - Origem e estados divergentes são preservados; não usar última escrita vence.
-- Restore é validado antes de rotear usuários.
+- Restore é validado antes de rotear usuários. Para recuperação de backup, manter escritas bloqueadas até que a identidade da versão restaurada permita distinguir o estado recuperado do estado que o cliente editou. Se o ambiente reutilizar números de revisão, um mesmo `baseRevision` não basta. A recuperação exige uma geração persistida validada na escrita ou uma barreira equivalente que impeça o reenvio de bases anteriores.
+- O ensaio deve restaurar uma revisão que coincida com a de uma edição offline sobre outro snapshot. A mutação antiga deve ser recusada e mantida para reconciliação explícita após reler o estado. Sem prova desse comportamento, manter a rota de escrita fechada. O restore versionado do app, que cria uma revisão nova, é um fluxo distinto.
 - Integrações retornam gradualmente, com idempotência e monitoramento.
 - Suporte comunica estado aprovado e preservação de pendências locais.
 

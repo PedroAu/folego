@@ -93,7 +93,7 @@ export function readSaveHistoryOracle(input: Readonly<{
   expectedHistoryIndex: number;
   expectedRevision: number;
 }>): OracleVerdict {
-  const currentMatches = snapshotMatchesExpected(input.current, input.expected.variant, input.expected.account_label);
+  const currentMatches = canonicalSnapshot(input.current) === canonicalSnapshot(input.expected);
   const indexValid = Number.isSafeInteger(input.expectedHistoryIndex) && input.expectedHistoryIndex >= 0 && input.expectedHistoryIndex < input.history.length;
   const revisionValid = Number.isSafeInteger(input.expectedRevision) && input.expectedRevision > 0;
   const historyScoped = input.history.length > 0 && input.history.every(entry => Number.isSafeInteger(entry.revision)

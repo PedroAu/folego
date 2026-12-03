@@ -79,12 +79,15 @@
         "duration_ms": { "type": ["number", "null"], "minimum": 0, "maximum": 10000 },
         "correlation_present": { "type": "boolean" },
         "oracle_pass": { "type": ["boolean", "null"] },
-        "oracle_code": { "enum": [null, "IDENTITY_EXPECTATION_MET", "SNAPSHOT_CONFIRMED", "READ_SAVE_HISTORY_CONFIRMED", "CROSS_ACCOUNT_REFUSED", "REPLAY_CAS_CONFIRMED", "BODY_LIMITER_REFUSED_SAFELY", "OBSERVATION_LOSS_VISIBLE_AND_REDACTED"] }
+        "oracle_code": { "enum": [null, "IDENTITY_EXPECTATION_MET", "IDENTITY_EXPECTATION_FAILED", "SNAPSHOT_CONFIRMED", "READ_SAVE_HISTORY_CONFIRMED", "CROSS_ACCOUNT_REFUSED", "REPLAY_CAS_CONFIRMED", "BODY_LIMITER_REFUSED_SAFELY", "OBSERVATION_LOSS_VISIBLE_AND_REDACTED"] }
       },
       "allOf": [{
         "if": { "properties": { "outcome": { "const": "incomplete" } }, "required": ["outcome"] },
         "then": { "properties": { "duration_ms": { "type": "null" }, "oracle_pass": { "type": "null" }, "oracle_code": { "type": "null" } } },
         "else": { "properties": { "duration_ms": { "type": "number" }, "oracle_pass": { "type": "boolean" }, "oracle_code": { "type": "string" } } }
+      }, {
+        "if": { "properties": { "oracle_code": { "const": "IDENTITY_EXPECTATION_FAILED" } } },
+        "then": { "properties": { "journey": { "const": "identity-double" }, "oracle_pass": { "const": false }, "outcome": { "const": "unexpected_failure" } } }
       }]
     },
     "observation": {

@@ -32,9 +32,9 @@ Mensagens não incluem stack, SQL, token, provider payload, email ou dados finan
 
 Extensão do contrato de seleção server-side, definida em
 [SAAS-01-PWA-ADAPTER-DESIGN.md](../qa/SAAS-01-PWA-ADAPTER-DESIGN.md).
-Requer sessão verificada e mesma origem; retorna somente
-`{"version":1,"financeApi":"legacy"}` com `financeApi` em
-`legacy`, `v1` ou `unavailable`. Usa `private, no-store`, `Vary: Cookie`,
+Requer sessão verificada e mesma origem. Retorna `version` igual a `1` e
+`financeApi` igual a `legacy`, `v1` ou `unavailable`, conforme a seleção server-side.
+Por exemplo, `{"version":1,"financeApi":"legacy"}` representa uma resposta que seleciona o transporte legado. Usa `private, no-store`, `Vary: Cookie`,
 correlation ID e erros sanitizados. Não provisiona conta, confirma migração
 ou copia dados financeiros.
 

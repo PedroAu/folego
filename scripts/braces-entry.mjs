@@ -80,7 +80,12 @@ try {
     const env = Object.fromEntries(allowed.filter(key => process.env[key]).map(key => [key, process.env[key]]));
     Object.assign(env, { FOLEGO_CANDIDATE_HOME: path.join(root, '.sanitized-home'), XDG_CONFIG_HOME: path.join(root, '.sanitized-home/config'), XDG_CACHE_HOME: path.join(root, '.sanitized-home/cache'), VITE_HOSTED_BUILD: '1', CI: '1', NO_COLOR: '1', npm_config_userconfig: path.join(root, '.sanitized-home/npmrc'), npm_config_globalconfig: path.join(root, '.sanitized-home/global-npmrc'), CLOUDFLARE_CF_FETCH_ENABLED: 'false', WRANGLER_SEND_METRICS: 'false' });
     if (r7Environment) Object.assign(env, r7Environment);
-    const result = spawnSync(originals[command], { cwd: root, shell: true, detached: process.platform !== 'win32', stdio: 'inherit', env, timeout: command.startsWith('build') ? 180000 : 120000 });
+    // A child that ignores SIGTERM must not keep the patch lock past the timeout.
+    const original = originals[command];
+    const options = { cwd: root, detached: process.platform !== 'win32', stdio: 'inherit', env, timeout: command.startsWith('build') ? 180000 : 120000, killSignal: 'SIGKILL' };
+    const result = Array.isArray(original)
+      ? spawnSync(process.execPath, [...original, ...process.argv.slice(3)], options)
+      : spawnSync(original, { ...options, shell: true });
     if (result.error) {
       if (result.error.code === 'ETIMEDOUT' && process.platform !== 'win32' && result.pid) {
         try { process.kill(-result.pid, 'SIGKILL'); } catch (error) { if (error.code !== 'ESRCH') throw error; }

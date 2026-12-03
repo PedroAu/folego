@@ -101,9 +101,9 @@ Origem: pedido autorizado “Seguir para o proximo passo, como eu posso baixar n
 
 ## 🤖 CodeRabbit Integration
 
-> **CodeRabbit Integration**: Disabled
+> **CodeRabbit Integration**: Aplicável à revisão do PR
 >
-> Não está habilitado em `.aiox-core/core-config.yaml`; testes e revisão manual são os gates desta etapa.
+> A revisão via CLI segue o gate de DevOps da publicação. Testes e revisão manual continuam obrigatórios.
 
 ## Checklist da Story
 
@@ -127,7 +127,7 @@ Origem: pedido autorizado “Seguir para o proximo passo, como eu posso baixar n
 | Reference Effectiveness | PASS | Referências específicas à arquitetura, scripts e evidências da FIN1. |
 | Self-Containment | PASS | Guia alvo, dados locais, pendências e critérios externos explícitos. |
 | Testing Guidance | PASS | Gates, WebKit, publicação, autenticação e confirmação física separados. |
-| CodeRabbit Integration | N/A | Não habilitado. |
+| CodeRabbit Integration | Pendente na implementação | Registrar escopo, resultado e resolução dos achados na revisão do PR. |
 
 **Assessment:** READY para implementação; clareza 9/10. Publicação depende de ferramenta Sites confirmar privacidade e retornar URL. Instalação em aparelho real permanece pendente de confirmação. Esta avaliação de draft não aprova o produto publicado.
 

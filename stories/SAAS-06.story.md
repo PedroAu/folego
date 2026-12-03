@@ -147,9 +147,9 @@ Nesta reconciliação, todos os gates executáveis permanecem **não executados 
 
 ## 🤖 CodeRabbit Integration
 
-> **CodeRabbit Integration**: Disabled
+> **CodeRabbit Integration**: Aplicável à revisão do PR
 >
-> `coderabbit_integration.enabled` não está habilitado. Ferramentas usadas devem registrar versão, escopo e resultado; revisão QA permanece obrigatória.
+> A revisão via CLI segue o gate de DevOps da publicação. Revisões manuais e testes exigidos pela story continuam obrigatórios.
 
 ## [AUTO-DECISION]
 
@@ -181,7 +181,7 @@ Nesta reconciliação, todos os gates executáveis permanecem **não executados 
 | Reference Effectiveness | PASS | Fontes operacionais citadas por seção. |
 | Self-Containment | PASS | Controles, falhas e gates resumidos. |
 | Testing Guidance | PASS | Segurança, restore, drills e release cobertos. |
-| CodeRabbit Integration | N/A | Desabilitada. |
+| CodeRabbit Integration | Pendente na implementação | Registrar escopo, resultado e resolução dos achados na revisão do PR. |
 
 **Assessment:** BLOCKED para desenvolvimento operacional/ativação e execução M1; `NOT READY`. Clareza documental: 9/10. Story-draft-checklist reaplicada nesta reconciliação: objetivo, contexto, referências, limites e verificação futura claros; owners/ambientes/mecanismos/autorizações/metas medidas/exercícios continuam pendentes. M0 tem aceite estático restrito; M1P está pronto somente para escolha de direção do owner. Esta avaliação SM não emite novo veredito QA nem declara runtime aprovado.
 

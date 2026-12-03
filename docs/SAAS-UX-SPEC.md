@@ -143,15 +143,16 @@ Todas as atualizações assíncronas críticas devem ser anunciadas por região 
 ### 7.1 Convite, onboarding e primeiro acesso — beta privada
 
 **Pré-condição:** convite válido, política de entrada controlada ativa e
-elegibilidade decidida pelo servidor. A beta aceita pessoas a partir de 16 anos;
-o fluxo externo de 16/17 permanece bloqueado até a política versionada de
-Jurídico/Privacidade. A autenticação de responsável, quando aplicável, não cria
-acesso implícito aos dados financeiros da pessoa adolescente.
+elegibilidade decidida pelo servidor. A primeira beta operacional exige 18 anos
+ou mais. A jornada de 16 e 17 anos fica no roteiro, condicionada à política
+versionada de Jurídico/Privacidade. A autenticação de responsável, quando
+aplicável nessa futura jornada, não cria acesso implícito aos dados financeiros
+da pessoa adolescente.
 
 1. O convite informa que o acesso é individual, qual ambiente será aberto e que banco/cobrança podem não estar disponíveis nesta fase.
 2. A pessoa aciona “Acessar Fôlego”. Link inválido, expirado, já aceito, revogado ou incompatível deve explicar o estado sem revelar se outro email/conta existe. `Aceito` é terminal e nova tentativa é replay recusado. Reemissão invalida o convite anterior, e tentativas concorrentes não criam duas contas.
 3. O provedor autentica a pessoa; o retorno aceita somente destino interno seguro.
-4. O servidor valida convite e elegibilidade e então resolve ou cria a conta por identidade verificada. Menor de 16 anos não provisiona conta; informação insuficiente ou revisão obrigatória preserva o estado para retomada. A interface não solicita nem permite escolher `account_id`.
+4. O servidor valida convite e elegibilidade e então resolve ou cria a conta por identidade verificada. Pessoa com menos de 18 anos não recebe conta nessa beta; informação insuficiente ou revisão obrigatória preserva o estado para retomada. A interface não solicita nem permite escolher `account_id`.
 5. Termos e aviso aplicáveis são mostrados apenas quando aprovados; aceite obrigatório informa versão e permite abrir o texto antes de confirmar.
 6. O produto mostra uma das entradas:
    - **conta vazia:** explicar que ainda não há registros e oferecer “Cadastrar primeiro movimento”;

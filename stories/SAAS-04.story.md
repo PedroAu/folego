@@ -116,9 +116,9 @@ Esta fase substitui o adapter pessoal por uma porta comercial multiusuário. O w
 
 ## 🤖 CodeRabbit Integration
 
-> **CodeRabbit Integration**: Disabled
+> **CodeRabbit Integration**: Aplicável à revisão do PR
 >
-> `coderabbit_integration.enabled` não está habilitado. Revisões manuais de arquitetura, segurança, dados e QA são obrigatórias.
+> A revisão via CLI segue o gate de DevOps da publicação. Revisões manuais e testes exigidos pela story continuam obrigatórios.
 
 ## [AUTO-DECISION]
 
@@ -145,7 +145,7 @@ Esta fase substitui o adapter pessoal por uma porta comercial multiusuário. O w
 | Reference Effectiveness | PASS | Arquitetura, PRD e UX citados por seção. |
 | Self-Containment | PASS | Ownership, webhook, jobs, estados e revogação resumidos. |
 | Testing Guidance | PASS | A/B, replay, ordem, falha e evidência real delimitados. |
-| CodeRabbit Integration | N/A | Desabilitada. |
+| CodeRabbit Integration | Pendente na implementação | Registrar escopo, resultado e resolução dos achados na revisão do PR. |
 
 **Assessment:** BLOCKED para desenvolvimento integrado. Clareza: 8/10. Pode ser refinada após contrato comercial e decisões de privacidade.
 

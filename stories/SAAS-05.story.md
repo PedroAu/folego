@@ -117,9 +117,9 @@ O gateway futuro processa cartão em checkout hospedado e emite eventos. O Fôle
 
 ## 🤖 CodeRabbit Integration
 
-> **CodeRabbit Integration**: Disabled
+> **CodeRabbit Integration**: Aplicável à revisão do PR
 >
-> `coderabbit_integration.enabled` não está habilitado. Revisões manuais permanecem obrigatórias.
+> A revisão via CLI segue o gate de DevOps da publicação. Revisões manuais e testes exigidos pela story continuam obrigatórios.
 
 ## [AUTO-DECISION]
 
@@ -146,7 +146,7 @@ O gateway futuro processa cartão em checkout hospedado e emite eventos. O Fôle
 | Reference Effectiveness | PASS | Arquitetura, UX e PRD específicos. |
 | Self-Containment | PASS | Estados, fontes de verdade e limites resumidos. |
 | Testing Guidance | PASS | Replay, conciliação, A/B e ciclo completo cobertos. |
-| CodeRabbit Integration | N/A | Desabilitada. |
+| CodeRabbit Integration | Pendente na implementação | Registrar escopo, resultado e resolução dos achados na revisão do PR. |
 
 **Assessment:** BLOCKED para desenvolvimento integrado. Clareza: 8/10. Refinar após oferta, gateway, fiscal e políticas.
 
