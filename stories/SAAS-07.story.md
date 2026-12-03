@@ -153,9 +153,9 @@ A operação mantém **CLI first → observabilidade → UI por último**; nenhu
 
 ## 🤖 CodeRabbit Integration
 
-> **CodeRabbit Integration**: Disabled
+> **CodeRabbit Integration**: Aplicável à revisão do PR
 >
-> `coderabbit_integration.enabled` não está habilitado. A checklist ainda exige revisão de código aplicável e QA sem blocker.
+> A revisão via CLI segue o gate de DevOps da publicação. Revisões manuais e testes exigidos pela story continuam obrigatórios.
 
 ## [AUTO-DECISION]
 
@@ -184,7 +184,7 @@ A operação mantém **CLI first → observabilidade → UI por último**; nenhu
 | Reference Effectiveness | PASS | D-18 §§2–8, registro D-18, Onda 40, checklist e runbooks; snapshot e drift explícitos. |
 | Self-Containment | PASS | Gates, autoridades e estados resumidos. |
 | Testing Guidance | PASS | Jornadas, dispositivos, drills e release cobertos. |
-| CodeRabbit Integration | N/A | Desabilitada. |
+| CodeRabbit Integration | Pendente na implementação | Registrar escopo, resultado e resolução dos achados na revisão do PR. |
 
 **Assessment:** BLOCKED. Clareza: 9/10. Checklist de draft reaplicada em 31/10/2026 para esta reconciliação documental; não constitui veredito QA novo. A story só avança após fechamento verificável dos 35 obrigatórios, condicionais incluídos e autorização go/no-go. Perspectiva de execução: a sequência está clara; faltam capacidade comprovada, owners, candidato e aceites especializados. Não há `accumulated-context.md` disponível no repositório; a coerência foi conferida nos canônicos e no snapshot D-18.
 

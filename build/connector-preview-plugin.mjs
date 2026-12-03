@@ -90,10 +90,10 @@ export function connectorPreview() {
           });
           return response.json();
         } catch { return { status: "upstream_error" }; }
-      }, async invoke(connectorId, actionName, args) {
+      }, async invoke(sessionId, connectorId, actionName, args) {
         const response = await fetch(${JSON.stringify(url)}, {
           method: "POST", headers: { "Content-Type": "application/json", "X-Sites-Preview": ${JSON.stringify(bridgeToken)} },
-          body: JSON.stringify({connectorId, actionName, arguments: args})
+          body: JSON.stringify({sessionId, connectorId, actionName, arguments: args})
         });
         return response.json();
       } };`;
@@ -122,6 +122,7 @@ export function connectorPreview() {
           res.end(
             JSON.stringify({
               status: "success",
+              sessionId: session.id,
               connectors: session.connectorIds.map((connectorId) => ({
                 connectorId,
                 policy: "enabled",
@@ -148,11 +149,12 @@ export function connectorPreview() {
         let responsePath;
         let submitted = false;
         try {
-          const session = await readSession();
           const raw = await getRawBody(req, { limit: 65536 });
-          const call = JSON.parse(
+          const { sessionId, ...call } = JSON.parse(
             new TextDecoder("utf-8", { fatal: true }).decode(raw),
           );
+          const session = await readSession();
+          if (sessionId !== session.id) throw new Error("Session ended");
           const body = JSON.stringify(call);
           const directory = path.join(root, session.id);
           const id = randomUUID();

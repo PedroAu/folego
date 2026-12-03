@@ -207,6 +207,16 @@ async function main() {
   let result = { code: 1, signal: null };
   let receivedSignal;
   try {
+    const digestLockfile = () => {
+      try {
+        return createHash("sha256").update(readFileSync("pnpm-lock.yaml")).digest("hex");
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+        // Let pnpm report a missing lockfile through the established fallback.
+        return undefined;
+      }
+    };
+    const lockfileSha256 = digestLockfile();
     const child = spawn(executable, args, { env, stdio: ["inherit", "pipe", "inherit"] });
     const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
     lines.on("line", (line) => showLine(line, progress, failure));
@@ -232,13 +242,17 @@ async function main() {
     }
     if (result.code === 0 && !result.signal) {
       accessSync("node_modules/.bin/vinext", constants.X_OK);
-      const lock = readFileSync("pnpm-lock.yaml");
-      writeFileSync("node_modules/.sites-install.json", `${JSON.stringify({
-        package_manager: "pnpm@11.25.0",
-        lockfile_sha256: createHash("sha256").update(lock).digest("hex"),
-        node: process.version,
-        platform: `${process.platform}-${process.arch}`,
-      }, null, 2)}\n`);
+      if (!lockfileSha256 || digestLockfile() !== lockfileSha256) {
+        process.stderr.write("pnpm-lock.yaml changed during installation. Rerun dependency setup.\n");
+        result.code = 65;
+      } else {
+        writeFileSync("node_modules/.sites-install.json", `${JSON.stringify({
+          package_manager: "pnpm@11.25.0",
+          lockfile_sha256: lockfileSha256,
+          node: process.version,
+          platform: `${process.platform}-${process.arch}`,
+        }, null, 2)}\n`);
+      }
     }
   } catch {
     process.stderr.write("Dependency setup did not produce a usable Vinext installation.\n");

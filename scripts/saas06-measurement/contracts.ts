@@ -82,6 +82,7 @@ export const RESULT_JOURNEYS = ['identity-double', 'read-current', 'save', 'hist
 export const RESULT_GROUPS = ['setup', 'functional', 'negative-control'] as const;
 export const ORACLE_CODES = ['IDENTITY_EXPECTATION_MET', 'SNAPSHOT_CONFIRMED', 'READ_SAVE_HISTORY_CONFIRMED',
   'CROSS_ACCOUNT_REFUSED', 'REPLAY_CAS_CONFIRMED', 'BODY_LIMITER_REFUSED_SAFELY', 'OBSERVATION_LOSS_VISIBLE_AND_REDACTED'] as const;
+const SAMPLE_ORACLE_CODES = [...ORACLE_CODES, 'IDENTITY_EXPECTATION_FAILED'] as const;
 type AttemptScope = Readonly<{
   attempt_id: string;
   group: (typeof RESULT_GROUPS)[number];
@@ -94,7 +95,7 @@ export type MeasurementSample = AttemptScope & Readonly<{
   duration_ms: number | null;
   correlation_present: boolean;
   oracle_pass: boolean | null;
-  oracle_code: (typeof ORACLE_CODES)[number] | null;
+  oracle_code: (typeof SAMPLE_ORACLE_CODES)[number] | null;
 }>;
 export type MeasurementObservation = Readonly<{
   event_id: string;
@@ -306,7 +307,9 @@ export function validateResultSemantics(result: unknown, independentAgenda?: unk
       && hasExactKeys(sample, [...SCOPE_KEYS, 'outcome', 'duration_ms', 'correlation_present', 'oracle_pass', 'oracle_code']) && validScope(sample)
       && OUTCOMES.some(outcome => outcome === sample.outcome) && typeof sample.correlation_present === 'boolean'
       && (sample.oracle_pass === null || typeof sample.oracle_pass === 'boolean')
-      && (sample.oracle_code === null || ORACLE_CODES.some(code => code === sample.oracle_code))
+      && (sample.oracle_code === null || SAMPLE_ORACLE_CODES.some(code => code === sample.oracle_code))
+      && (sample.oracle_code !== 'IDENTITY_EXPECTATION_FAILED'
+        || (sample.journey === 'identity-double' && sample.oracle_pass === false && sample.outcome === 'unexpected_failure'))
       && (sample.outcome === 'incomplete' ? sample.duration_ms === null && sample.oracle_pass === null && sample.oracle_code === null
         : typeof sample.duration_ms === 'number' && Number.isFinite(sample.duration_ms) && sample.duration_ms >= 0 && sample.duration_ms <= EXACT_LIMITS.operationWatchdogMs && typeof sample.oracle_pass === 'boolean' && sample.oracle_code !== null));
   if (!samplesValid) issues.push('SAMPLES_INVALID');

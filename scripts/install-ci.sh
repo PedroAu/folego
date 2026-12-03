@@ -128,16 +128,22 @@ NODE
   mkdir -p "${preflight_dir}"
 
   echo "[sites] downloading the complete locked vinext tarball"
-  curl \
-    --fail \
-    --location \
-    --silent \
-    --show-error \
-    --retry 0 \
-    --connect-timeout 15 \
-    --max-time 120 \
-    --output "${preflight_tarball}" \
-    "${preflight_url}"
+  # npm applies the project's scoped registry credentials and redirect policy.
+  packed="$(timeout --signal=TERM --kill-after="${SITES_INSTALL_KILL_AFTER:-15s}" 120s \
+    npm --prefix "${SITES_PROJECT_ROOT}" --workspaces=false --cache "${expected_cache}" \
+      pack --ignore-scripts --prefer-online --fetch-retries=0 --fetch-timeout=30000 \
+      --pack-destination "${preflight_dir}" --json "${preflight_url}")"
+  node --input-type=module - "${preflight_dir}" "${preflight_tarball}" "${packed}" <<'NODE'
+import { rename } from "node:fs/promises";
+import path from "node:path";
+
+const entries = JSON.parse(process.argv[4]);
+const filename = entries[0]?.filename;
+if (entries.length !== 1 || typeof filename !== "string" || path.basename(filename) !== filename || !filename.endsWith(".tgz")) {
+  throw new Error("Unexpected Vinext tarball filename");
+}
+await rename(path.join(process.argv[2], filename), process.argv[3]);
+NODE
 
   echo "[sites] verifying locked vinext tarball integrity"
   node --input-type=module - "${preflight_tarball}" "${locked_integrity}" <<'NODE'

@@ -8,8 +8,8 @@ export class ConnectorPreview extends WorkerEntrypoint {
     return binding.getContext?.() ?? { status: "binding_unavailable" };
   }
 
-  async invoke(connectorId, actionName, args) {
-    return binding.invoke(connectorId, actionName, args);
+  async invoke(sessionId, connectorId, actionName, args) {
+    return binding.invoke(sessionId, connectorId, actionName, args);
   }
 }
 export default { fetch() { return new Response("Not found", { status: 404 }); } };

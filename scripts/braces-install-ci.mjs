@@ -13,7 +13,7 @@ if (process.env.TMPDIR) env.TMPDIR = process.env.TMPDIR;
 if (process.env.FOLEGO_OFFLINE_NPM_CACHE) env.npm_config_cache = process.env.FOLEGO_OFFLINE_NPM_CACHE;
 try {
   withPatchLock(() => {
-    const result = spawnSync(process.execPath, [npm, 'ci', '--offline', '--ignore-scripts', '--workspaces=false', '--include=dev', '--include=optional', '--no-audit', '--no-fund'], { cwd: root, env, detached: process.platform !== 'win32', stdio: 'inherit', timeout: 120000 });
+    const result = spawnSync(process.execPath, [npm, 'ci', '--offline', '--ignore-scripts', '--workspaces=false', '--include=dev', '--include=optional', '--no-audit', '--no-fund'], { cwd: root, env, detached: process.platform !== 'win32', stdio: 'inherit', timeout: 120000, killSignal: 'SIGKILL' });
     if (result.error) {
       if (result.error.code === 'ETIMEDOUT' && process.platform !== 'win32' && result.pid) {
         try { process.kill(-result.pid, 'SIGKILL'); } catch (error) { if (error.code !== 'ESRCH') throw error; }

@@ -228,6 +228,11 @@ test('every mode exclusion is required once, and incomplete data uses null rathe
     telemetry: { ...empty.telemetry, received_unique: 1, missing: 39 } };
   assert.deepEqual(validateResultSemantics(partial, agenda), { valid: true, state: 'inconclusive', issues: [] });
   assert.equal(validateResultSemantics({ ...partial, samples: [{ ...sample, duration_ms: 0 }] }, agenda).valid, false);
+  const failedIdentity = { ...sample, journey: 'identity-double' as const, outcome: 'unexpected_failure' as const, duration_ms: 1,
+    oracle_pass: false, oracle_code: 'IDENTITY_EXPECTATION_FAILED' as const };
+  const failure = validateResultSemantics({ ...partial, samples: [failedIdentity] }, agenda);
+  assert.equal(failure.issues.includes('SAMPLES_INVALID'), false);
+  assert.equal(validateResultSemantics({ ...partial, samples: [{ ...failedIdentity, oracle_pass: true }] }, agenda).issues.includes('SAMPLES_INVALID'), true);
 });
 
 test('invalid runtime types and non-finite durations fail closed without replacing an outcome', () => {

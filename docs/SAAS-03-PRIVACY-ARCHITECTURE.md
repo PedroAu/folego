@@ -105,7 +105,7 @@ Schema físico, constraints e índices dependem de Data Engineer. A chave de con
 
 ## 7. API proposta
 
-Todas as rotas são `private, no-store`, usam correlation ID, CSRF/origin/schema/size e `AccountContext`. Exportação e exclusão exigem autenticação recente conforme contrato SAAS-02 e threat model.
+Todas as rotas são `private, no-store`, usam correlation ID, CSRF/origin/schema/size e resolvem a conta no servidor. Com a conta ativa, usam o `AccountContext` de SAAS-02. Após a revogação das sessões durante a exclusão, o desenho exige nova verificação da identidade e uma autorização restrita à própria solicitação. Ela permite consultar andamento e solicitar ou baixar a exportação aprovada após autenticação recente, quando aplicável. O resolver deve validar o vínculo da identidade com a conta em exclusão e o escopo da solicitação. Essa autorização não produz uma sessão normal nem acesso financeiro. Exportação e exclusão exigem autenticação recente conforme contrato SAAS-02 e threat model.
 
 | Método/rota | Resultado |
 | --- | --- |
@@ -164,7 +164,7 @@ Object storage, formato final, criptografia adicional, TTL e limite de tamanho e
 1. autenticar recentemente e mostrar efeitos separados: conta, assinatura, bancos, WhatsApp, sessões e dados;
 2. criar request idempotente e colocar conta em `deletion_pending`;
 3. bloquear novas mutações/integrações e revogar sessões;
-4. oferecer exportação sem torná-la condição, conforme UX/policy aprovadas;
+4. permitir acompanhamento e oferecer exportação conforme UX/policy aprovadas, pela autorização restrita da seção 7; a exportação não é condição para excluir;
 5. cancelar/encerrar integrações segundo seus contratos, sem confundir remoção local com revogação externa;
 6. excluir ou restringir dados por source/policy e registrar resultado;
 7. remover caches, pendências, objetos temporários e jobs;
@@ -187,7 +187,7 @@ O prazo e a técnica final, inclusive crypto-erasure, dependem da plataforma, RP
 
 ## 11. Cache e dispositivos
 
-Logout, troca de conta e encerramento limpam namespaces gerenciados pelo app conforme política, sem tocar dados de outra conta. O produto explica que arquivos exportados e cópias fora do controle da aplicação precisam ser geridos pela pessoa. Service worker não guarda API, sessão ou exportação. Uma falha de limpeza é evento observável e não autoriza marcar exclusão como completa.
+Logout e troca de conta bloqueiam acesso à sessão e ao cache anterior. Mutações pendentes ficam no namespace da conta que as originou, indisponíveis à conta atual, até confirmação da sincronização ou descarte explícito pela pessoa. O encerramento elimina somente os namespaces da conta encerrada conforme a política aprovada. O produto explica que arquivos exportados e cópias fora do controle da aplicação precisam ser geridos pela pessoa. Service worker não guarda API, sessão ou exportação. Uma falha de limpeza é evento observável e não autoriza marcar exclusão como completa.
 
 ## 12. CLI first
 

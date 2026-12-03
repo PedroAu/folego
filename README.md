@@ -18,11 +18,13 @@ Requer Node >=22.18 com TypeScript nativo e Node SQLite (validado em Node 25.8.1
 npm ci --ignore-scripts
 npm run patch:apply
 npm run build
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_brainy_falcon.sql
-npm run dev
+for migration in drizzle/00*.sql; do
+  node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB \
+    --local --config dist/server/wrangler.json --persist-to .wrangler/state --file "$migration" || break
+done
 ```
 
-Aplique cada migration local apenas uma vez e em ordem. O preview abre em http://127.0.0.1:5173. Visite `/signin-with-chatgpt?return_to=/` para a identidade sintética `local_seedy`; essa simulação é exclusiva do desenvolvimento loopback e não entra no Worker publicado. O D1 local é independente do hospedado.
+Em uma base vazia, aplique as migrations 0000, 0001 e 0002 em ordem. Em uma base já iniciada, execute apenas as migrations pendentes. Depois de confirmar todas, inicie com `npm run dev`. O preview abre em http://127.0.0.1:5173. Visite `/signin-with-chatgpt?return_to=/` para a identidade sintética `local_seedy`; essa simulação é exclusiva do desenvolvimento loopback e não entra no Worker publicado. O D1 local é independente do hospedado.
 
 Para o modo anterior, exclusivamente local e com adaptador bancário loopback: `npm run build:local && npm run start:local`, endereço http://127.0.0.1:4318. Para HMR desse modo, `npm run bank` e `npm run dev:local` (5178, caminho `/browser.html`).
 

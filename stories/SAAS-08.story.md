@@ -54,7 +54,7 @@ O WhatsApp é canal de entrada e retorno curto; PWA/CLI permanecem independentes
 1. **Gate oficial e de privacidade.** Antes de integração, Product/Architect/Security/Privacy aprovam Cloud API oficial ou parceiro oficial, WABA/número de desenvolvimento, contrato/configuração, opt-in, papéis, região/suboperadores, retenção/descarte, formatos/limites, antimalware, OCR/transcrição/IA, custo e suporte. Nenhum gateway não oficial/WhatsApp Web é aceito. *(FR-057, FR-059–FR-060, NFR-026–NFR-032, CON-015–CON-016)*
 2. **CLI first.** CLI autenticada consulta vínculo/estado sanitizado, inspeciona etapa/job por ID interno, reprocessa falha autorizada e desvincula sem imprimir número completo, mensagem, mídia, transcrição ou dado financeiro. *(FR-054–FR-055, NFR-034, CON-011)*
 3. **Vínculo verificável.** Sessão autenticada cria desafio hash, curto, expirável e de uso único para `account_id`; somente mensagem do mesmo número pela API oficial conclui vínculo. Número/`wa_id` pertence a no máximo uma conta ativa; troca exige sessão recente, revogação e novo desafio. *(FR-056, NFR-001–NFR-003, CON-017)*
-4. **Webhook autenticado/idempotente.** GET de verificação e POST validam mecanismos oficiais, assinatura sobre corpo bruto, WABA/phone permitidos, método, schema, tamanho, timestamp e replay. 2xx ocorre somente após persistência durável; evento desconhecido/status não vira lançamento. *(FR-057, FR-063, NFR-030, NFR-033)*
+4. **Webhook autenticado/idempotente.** GET valida `hub.mode=subscribe` e o token de verificação e retorna `hub.challenge` em texto puro. POST valida `X-Hub-Signature-256` sobre o corpo bruto e verifica WABA/phone permitidos, schema, tamanho, timestamp e replay. O POST retorna 2xx somente após persistência durável; evento desconhecido/status não vira lançamento. *(FR-057, FR-063, NFR-030, NFR-033)*
 5. **Fila e estados observáveis.** Recepção, download, quarentena, scan, extração, proposta e resposta são jobs separados com retry limitado e falha inspecionável. O fluxo preserva ID externo e estados `received → queued → media_ready → extracted → pending_confirmation | committed | rejected → acknowledged`. *(FR-058, FR-063, NFR-013, NFR-033)*
 6. **Texto não confiável.** Parser normaliza texto sem executar comandos/HTML/links; produz proposta estruturada e esquema determinístico. Prompt injection ou instrução no conteúdo não controla sistema, conta, ferramenta ou core. *(FR-058, FR-061, NFR-032)*
 7. **Mídia segura.** Download oficial usa allowlist de host/formato, limite configurado, timeout, MIME real, extensão/checksum quando disponível, quarentena privada criptografada e scan. Redirect estranho, executável, arquivo ativo/protegido/desconhecido ou excesso é recusado. Binário não entra em D1/log/prompt/erro. *(FR-059–FR-060, NFR-031–NFR-034)*
@@ -113,7 +113,7 @@ O WhatsApp é canal de entrada e retorno curto; PWA/CLI permanecem independentes
 ## Security and QA
 
 - Matriz NFR-036 integral, mais A/B para vínculo/mensagem/mídia/proposta.
-- Assinatura/token/WABA/phone/timestamp/replay e corpo bruto.
+- GET com token válido e inválido, retorno do desafio e ausência de persistência. POST com assinatura, WABA/phone, timestamp, replay e corpo bruto.
 - MIME/bytes/redirect/checksum/scan/quarentena/TTL e prompt injection.
 - Idempotência do commit versus falha de resposta, reversão e retenção.
 - Logs/tickets sem número/conteúdo/mídia/transcrição/financeiro.
@@ -121,9 +121,9 @@ O WhatsApp é canal de entrada e retorno curto; PWA/CLI permanecem independentes
 
 ## 🤖 CodeRabbit Integration
 
-> **CodeRabbit Integration**: Disabled
+> **CodeRabbit Integration**: Aplicável à revisão do PR
 >
-> `coderabbit_integration.enabled` não está habilitado. Revisões manuais de segurança, privacidade, arquitetura e QA são obrigatórias.
+> A revisão via CLI segue o gate de DevOps da publicação. Revisões manuais e testes exigidos pela story continuam obrigatórios.
 
 ## [AUTO-DECISION]
 
@@ -151,7 +151,7 @@ O WhatsApp é canal de entrada e retorno curto; PWA/CLI permanecem independentes
 | Reference Effectiveness | PASS | Arquitetura/UX/PRD específicos. |
 | Self-Containment | PASS | Vínculo, pipeline, modelo, estados e erros resumidos. |
 | Testing Guidance | PASS | NFR-036 e cenários adicionais cobertos. |
-| CodeRabbit Integration | N/A | Desabilitada. |
+| CodeRabbit Integration | Pendente na implementação | Registrar escopo, resultado e resolução dos achados na revisão do PR. |
 
 **Assessment:** BLOCKED para integração. Clareza: 9/10. Refinar após gates oficiais, privacidade e processadores.
 

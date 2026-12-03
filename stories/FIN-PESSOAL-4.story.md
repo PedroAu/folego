@@ -128,9 +128,9 @@ Não inclui pagamentos, investimentos, autorização em nome do usuário, assina
 
 ## 🤖 CodeRabbit Integration
 
-> **CodeRabbit Integration**: Disabled
+> **CodeRabbit Integration**: Aplicável à revisão do PR
 >
-> `coderabbit_integration.enabled` não está habilitado em `.aiox-core/core-config.yaml`. A revisão independente @qa e os testes são obrigatórios; qualquer ferramenta de revisão adicional usada deve registrar escopo e resultado sem alegar integração configurada.
+> A revisão via CLI segue o gate de DevOps da publicação. Revisões manuais e testes exigidos pela story continuam obrigatórios.
 
 ## Checklist da Story
 
@@ -158,7 +158,7 @@ Checklist: `.aiox-core/product/checklists/story-draft-checklist.md` aplicado em 
 | Reference Effectiveness | PASS | Fontes financeiras e guia oficial com seções específicas e resumos essenciais. |
 | Self-Containment | PASS | Contratos de segurança, consentimento, 24h, limites e evidência real separados. |
 | Testing Guidance | PASS | Cenários negativos, CLI, normalização/CAS, mobile e gates explícitos. |
-| CodeRabbit Integration | N/A | Integração não habilitada; aviso presente e @qa atribuído. |
+| CodeRabbit Integration | Pendente na implementação | Registrar escopo, resultado e resolução dos achados na revisão do PR. |
 
 **Assessment:** READY para implementação técnica. Clareza: 9/10. Dependências externas impedem AC10, não a preparação completa do caminho. O executor consegue implementar com a orientação presente e ADR-009; compatibilidade real de `/v2/transactions` nesse modo é condição explícita de aceite real. Preparação técnica está **Ready for Review**, com QA local aprovado e AC10 de operação real explicitamente pendente.
 

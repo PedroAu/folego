@@ -27,7 +27,8 @@
     "astVisits": 32768,
     "parentSteps": 65,
     "structuredValueDepth": 65,
-    "structuredValueVisits": 32768
+    "structuredValueVisits": 32768,
+    "totalValidationVisits": 65536
   },
   "files": {
     "LICENSE": {
@@ -72,7 +73,7 @@
     },
     "lib/complexity.js": {
       "upstreamSha256": null,
-      "patchedSha256": "81625a3ef3f43c1bd5e46f6ed723a4781d69882777570ac4d6613e4125aa41a7"
+      "patchedSha256": "404c10d7f7f877953f78439f110b960756ad81a367f1f5e0f941842e191879c7"
     }
   }
 }

@@ -113,9 +113,9 @@ Não inclui conexão bancária real, credenciais de bancos, execução de pagame
 
 ## 🤖 CodeRabbit Integration
 
-> **CodeRabbit Integration**: Disabled
+> **CodeRabbit Integration**: Aplicável à revisão do PR
 >
-> Não habilitado no core config lido na preparação do projeto; revisão manual/testes são obrigatórios. Registrar revisão adicional efetivamente executada sem assumir disponibilidade.
+> A revisão via CLI segue o gate de DevOps da publicação. Testes e revisão manual continuam obrigatórios.
 
 ## Checklist da Story
 
@@ -139,7 +139,7 @@ Não inclui conexão bancária real, credenciais de bancos, execução de pagame
 | Reference Effectiveness | PASS | Continuidade e paths referenciados em stories/arquitetura existentes. |
 | Self-Containment | PASS | Escopo, conflitos, migração, termos e pendências descritos. |
 | Testing Guidance | PASS | API, sync, migração, demo, restore e smoke remoto têm cenários definidos. |
-| CodeRabbit Integration | N/A | Não habilitado no contexto carregado. |
+| CodeRabbit Integration | Pendente na implementação | Registrar escopo, resultado e resolução dos achados na revisão do PR. |
 
 **Assessment:** READY para implementação e validação técnica dos contratos; clareza 9/10. Aceitação remota depende de identidade, D1 e publicação verificados. Nenhum item de implementação foi marcado como concluído nesta preparação.
 

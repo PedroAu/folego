@@ -129,9 +129,9 @@ SAAS-01 introduz `account_id`, identidade neutra e autorização server-side. SA
 
 ## 🤖 CodeRabbit Integration
 
-> **CodeRabbit Integration**: Disabled
+> **CodeRabbit Integration**: Aplicável à revisão do PR
 >
-> `coderabbit_integration.enabled` não está habilitado em `.aiox-core/core-config.yaml`. A revisão manual de arquitetura, segurança e QA permanece obrigatória.
+> A revisão via CLI segue o gate de DevOps da publicação. Revisões manuais e testes exigidos pela story continuam obrigatórios.
 
 ## [AUTO-DECISION]
 
@@ -160,7 +160,7 @@ SAAS-01 introduz `account_id`, identidade neutra e autorização server-side. SA
 | Reference Effectiveness | PASS | ADR, PRD, UX e jornadas citados por seção. |
 | Self-Containment | PARTIAL | Estados e gates estão resumidos, mas provedor, parâmetros, schema/rotas e políticas finais dependem de D-02/D-03/D-04. |
 | Testing Guidance | PASS | Unitário, integração, negativos, E2E e gates previstos. |
-| CodeRabbit Integration | N/A | Integração desabilitada; aviso presente. |
+| CodeRabbit Integration | Pendente na implementação | Registrar escopo, resultado e resolução dos achados na revisão do PR. |
 
 **Assessment:** NEEDS REVISION antes de desenvolvimento. Clareza: 8/10. Bloqueios: provedor, convite, recovery, autenticação recente, MFA/passkey e textos legais.
 
